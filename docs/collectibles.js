@@ -11,6 +11,66 @@ window.CollectibleManager = (function() {
     const GLOBAL_COLLECTIBLES = [];
     let SCHEDULED_COLLECTIBLES = [];
 
+    function applyServerInventory(rows) {
+        if (!Array.isArray(rows)) return;
+
+        const gen1Keys = ['stone', 'wood', 'water', 'metal'];
+        gen1Keys.forEach(k => { saveData.inventory[k] = 0; });
+        saveData.crafted = {};
+        if (!Array.isArray(saveData.discovered)) saveData.discovered = [];
+
+        rows.forEach(row => {
+            const key = row.item_key;
+            const qty = Number(row.quantity) || 0;
+            if (gen1Keys.includes(key)) {
+                saveData.inventory[key] = qty;
+            } else {
+                if (qty > 0) {
+                    saveData.crafted[key] = qty;
+                }
+                if ((row.discovered_recipe || qty > 0) && !saveData.discovered.includes(key)) {
+                    saveData.discovered.push(key);
+                }
+            }
+        });
+
+        persist();
+        window.dispatchEvent(new Event('inventorySynced'));
+    }
+
+
+
+    async function syncFromServer() {
+        if (!window.GameAPI || !navigator.onLine) return;
+
+        // 1. Never overwrite local state while offline actions are waiting to flush
+        const pendingQueue = window.GameAPI._getQueue
+            ? window.GameAPI._getQueue()
+            : JSON.parse(localStorage.getItem(window.GameAPI.CACHE_KEYS?.QUEUE) || '[]');
+        if (pendingQueue.length > 0) return;
+
+        try {
+            const rows = await window.GameAPI.getInventory();
+            const localTotal = Object.values(saveData.inventory || {}).reduce((s, n) => s + (n || 0), 0)
+                            + Object.values(saveData.crafted || {}).reduce((s, n) => s + (n || 0), 0);
+
+            if (Array.isArray(rows) && rows.length > 0) {
+                // Cloud has items -> apply authoritative server state
+                applyServerInventory(rows);
+            } else if (localTotal > 0 && window.GameAPI.syncLocalInventory) {
+                // Cloud is empty (e.g., Visitor played offline before first sync) -> upload local save
+                const synced = await window.GameAPI.syncLocalInventory(saveData.inventory, 0);
+                if (Array.isArray(synced) && synced.length > 0) {
+                    applyServerInventory(synced);
+                }
+            }
+        } catch (err) {
+            console.warn('Inventory sync skipped (offline):', err.message);
+        }
+    }
+
+
+
     async function loadLandmarkCollectibles(geoJsonUrl) {
         try {
             const response = await fetch(geoJsonUrl);
@@ -207,20 +267,28 @@ window.CollectibleManager = (function() {
         ];
     }
 
-    function claimNode(node) {
-        saveData.inventory[node.type] = (saveData.inventory[node.type] || 0) + 1;
-        if (node.isScheduled) {
-            if (!saveData.claimedScheduledKeys) saveData.claimedScheduledKeys = [];
-            saveData.claimedScheduledKeys.push(node.id);
-        } else if (node.tier === "global") {
-            saveData.claimedGlobalIds.push(node.id);
-        } else {
-            const target = saveData.personalNodes.find(n => n.id === node.id);
-            if (target) target.claimed = true;
-        }
-        persist();
-        return RESOURCE_STYLES[node.type];
+function claimNode(node) {
+    saveData.inventory[node.type] = (saveData.inventory[node.type] || 0) + 1;
+    if (node.isScheduled) {
+        if (!saveData.claimedScheduledKeys) saveData.claimedScheduledKeys = [];
+        saveData.claimedScheduledKeys.push(node.id);
+    } else if (node.tier === "global") {
+        saveData.claimedGlobalIds.push(node.id);
+    } else {
+        const target = saveData.personalNodes.find(n => n.id === node.id);
+        if (target) target.claimed = true;
     }
+    persist();
+
+    if (window.GameAPI) {
+        window.GameAPI.claimCollectible(node.type, node.lat, node.lng).catch(err => {
+            console.warn('Cloud claim sync warning:', err.message);
+        });
+    }
+
+    return RESOURCE_STYLES[node.type];
+}
+
 
 
     function grantResource(type, amount = 1) {
@@ -254,6 +322,8 @@ window.CollectibleManager = (function() {
     return {
         styles: RESOURCE_STYLES,
         recipes: RECIPES,
+        applyServerInventory,
+        syncFromServer,
         getInventory: () => saveData.inventory,
         getCrafted: () => saveData.crafted || {},
         getDiscovered: () => saveData.discovered || [],
@@ -262,6 +332,6 @@ window.CollectibleManager = (function() {
         claimNode,
         grantResource,
         consumeResources,
-        addCraftedItem
+        addCraftedItem,
     };
 })();

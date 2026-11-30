@@ -13,22 +13,6 @@ window.InventoryUI = (function() {
     let forgeMessage = "Tap two 1st Gen resources below to experiment.";
     let forgeStatusType = "neutral"; // "neutral" | "success" | "fail"
 
-    function updateTopBar() {
-        const CM = window.CollectibleManager;
-        if (!CM) return;
-        const inv = CM.getInventory();
-        const mapIds = {
-            stone: 'count-stone',
-            wood: 'count-wood',
-            water: 'count-water',
-            metal: 'count-metal'
-        };
-        Object.entries(mapIds).forEach(([key, elId]) => {
-            const el = document.getElementById(elId);
-            if (el) el.textContent = inv[key] || 0;
-        });
-    }
-
     function addToForge(resourceKey) {
         const CM = window.CollectibleManager;
         if (!CM) return;
@@ -64,17 +48,15 @@ window.InventoryUI = (function() {
         render();
     }
 
-    function attemptCombine() {
+    async function attemptCombine() {
         const CM = window.CollectibleManager;
         if (!CM || !forgeSlots[0] || !forgeSlots[1]) return;
 
-        // Build cost map (handles both distinct pairs and double-resource pairs)
         const costMap = {};
         forgeSlots.forEach(key => {
             costMap[key] = (costMap[key] || 0) + 1;
         });
 
-        // Sort ingredients alphabetically so order doesn't matter (wood+water === water+wood)
         const sortedAttempt = [...forgeSlots].sort();
         const match = GEN2_RECIPES.find(recipe => {
             const sortedRecipe = [...recipe.ingredients].sort();
@@ -82,22 +64,40 @@ window.InventoryUI = (function() {
         });
 
         if (match) {
-            const paid = CM.consumeResources(costMap);
-            if (!paid) {
+            // Check local balance first for instant feedback
+            const inv = CM.getInventory();
+            const hasEnough = Object.entries(costMap).every(([k, qty]) => (inv[k] || 0) >= qty);
+            if (!hasEnough) {
                 forgeMessage = "Insufficient resources!";
                 forgeStatusType = "fail";
-            } else {
-                const isNewDiscovery = !CM.getDiscovered().includes(match.id);
-                CM.addCraftedItem(match.id);
-                forgeMessage = isNewDiscovery
-                    ? `✨ New Discovery! You created ${match.icon} ${match.name}!`
-                    : `Created +1 ${match.icon} ${match.name}!`;
-                forgeStatusType = "success";
-                forgeSlots = [null, null];
-                updateTopBar();
+                render();
+                return;
             }
+
+            const isNewDiscovery = !CM.getDiscovered().includes(match.id);
+
+            if (window.GameAPI) {
+                try {
+                    const res = await window.GameAPI.craftForgeItem(match.id);
+                        CM.consumeResources(costMap);
+                        CM.addCraftedItem(match.id);
+                } catch (err) {
+                    forgeMessage = err.message || "Insufficient ingredients.";
+                    forgeStatusType = "fail";
+                    render();
+                    return;
+                }
+            } else {
+                CM.consumeResources(costMap);
+                CM.addCraftedItem(match.id);
+            }
+
+            forgeMessage = isNewDiscovery
+                ? `✨ New Discovery! You created ${match.icon} ${match.name}!`
+                : `Created +1 ${match.icon} ${match.name}!`;
+            forgeStatusType = "success";
+            forgeSlots = [null, null];
         } else {
-            // Failed experiment does not destroy resources — encourages safe experimentation
             forgeMessage = "Nothing happened... try a different combination!";
             forgeStatusType = "fail";
             forgeSlots = [null, null];
@@ -106,6 +106,7 @@ window.InventoryUI = (function() {
         render();
     }
 
+    
     function render() {
         const CM = window.CollectibleManager;
         const container = document.getElementById('inventory-content');
@@ -210,8 +211,11 @@ window.InventoryUI = (function() {
         });
 
         const combineBtn = document.getElementById('btn-forge-combine');
-        if (combineBtn) {
-            combineBtn.addEventListener('click', attemptCombine);
+        if (combineBtn && !combineBtn.disabled) {
+            combineBtn.addEventListener('click', async () => {
+                combineBtn.disabled = true;
+                await attemptCombine();
+            });
         }
 
         document.querySelectorAll('.gen1-box').forEach(btn => {
@@ -221,5 +225,11 @@ window.InventoryUI = (function() {
         });
     }
 
+        window.addEventListener('inventorySynced', () => {
+        const modal = document.getElementById('inventory-content');
+        if (modal && modal.offsetParent !== null) render();
+    });
+
     return { render };
+
 })();

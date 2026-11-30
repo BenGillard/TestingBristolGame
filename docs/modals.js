@@ -3,10 +3,13 @@ window.UserAccountService = (function () {
     const SETTINGS_KEY = 'bristol_player_settings_v1';
 
     const DEFAULT_PROFILE = {
-        userId: null, // Populated once linked to Supabase/Firebase auth
-        username: 'Bristol Explorer',
+        userId: null,
+        username: 'BristolExplorer123',
         avatar: '🧭',
-        outcode: 'BS1',
+        avatarType: 'emoji',
+        outcode: 'Visitor',
+        ageBracket: '25_34',
+        isResident: false,
         updatedAt: null
     };
 
@@ -18,8 +21,6 @@ window.UserAccountService = (function () {
         wakeLock: false
     };
 
-
-    // SWAP THESE ASYNC METHODS WHEN CONNECTING YOUR BACKEND DATABASE
     async function getProfile() {
         try {
             const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
@@ -38,12 +39,10 @@ window.UserAccountService = (function () {
         };
         localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
         window.dispatchEvent(new CustomEvent('profileUpdated', { detail: next }));
-        // Future DB hook: await supabase.from('profiles').upsert(next);
         return next;
     }
 
     async function deleteAccount() {
-        // Future DB hook: await supabase.rpc('delete_user_account');
         localStorage.removeItem(PROFILE_KEY);
         localStorage.removeItem(SETTINGS_KEY);
         localStorage.removeItem('bristol_game_save_v1');
@@ -85,8 +84,6 @@ window.UserAccountService = (function () {
     function applySettingsToDOM(settings = getSettings()) {
         // 1. Apply light/dark mode (matches style.css rules)
         document.body.classList.toggle('light-ui', settings.mode === 'light');
-
-
 
         // 2. Toggle GPS Coordinates readout
         const coordsEl = document.getElementById('gps-coords');
@@ -137,7 +134,7 @@ window.UserAccountService = (function () {
 window.OverlaysUI = (function () {
     const AVATAR_CHOICES = ['🧭', '⛵', '🌉', '🦊', '🎈', '⚓', '🌿', '🔭'];
 
-    // All valid Bristol & surrounding BS outcodes (BS1 - BS49)
+    // All valid Bristol & surrounding BS outcodes (BS1 - BS49, excluding BS12)
     const BS_OUTCODES = [
         'Visitor',
         ...Array.from({ length: 49 }, (_, i) => `BS${i + 1}`).filter(code => code !== 'BS12')
@@ -159,7 +156,16 @@ window.OverlaysUI = (function () {
         {
             q: 'Why does the 20 mph bus warning appear?',
             a: 'To keep players safe near Bristol roads, travelling faster than 20 mph pauses claiming until you confirm you are a passenger.'
-        }
+        },
+        {           
+            q: 'Whats the benefit of registering as a BS Resident?',
+            a: 'Registering as a BS Resident allows you to join the Bristol district leaderboards, enjoy the daily rewards and challenges, and recover your account on a new device. Minimal information is collected (an email address, age bracket, and outcode) to preserve your privacy. These details are used only for the leaderboards and dailies. All your collectibles are safe when you upgrade! Of course, you can still enjoy finding treasures as a Visitor.'
+        },{
+            q: 'Won\'t this game just create more phone zombies?!',
+            a: 'Hopefully not! The game is designed to encourage walking and exploration. We consciously made the map visible and scrollable so you can plan a route and enjoy looking up whilst exploring Bristol.'
+        },{
+            q:'Will more features be added?',
+            a: 'Yes! This is an early prototype and we plan to add more features. We welcome your feedback and suggestions - please send them via our feedback button in the settings tab.'}
     ];
 
     function buildModalShell() {
@@ -206,6 +212,8 @@ window.OverlaysUI = (function () {
         const backdrop = document.getElementById('app-modal-backdrop');
         const sheet = document.getElementById('app-modal-sheet');
         const isCustomImage = profile.avatarType === 'image' && profile.avatar;
+        const isCurrentlyResident = Boolean(profile.isResident && profile.outcode !== 'Visitor');
+        const showResidentFields = profile.outcode !== 'Visitor';
 
         sheet.innerHTML = `
             <div class="modal-header">
@@ -236,8 +244,8 @@ window.OverlaysUI = (function () {
                     `).join('')}
                 </div>
 
-                <label class="field-label" for="profile-username">Explorer Username</label>
-                <input type="text" id="profile-username" class="modal-input" maxlength="24"
+                <label class="field-label" for="profile-username">Explorer Username (20 characters max, no spaces or special characters)</label>
+                <input type="text" id="profile-username" class="modal-input" maxlength="20"
                        value="${profile.username.replace(/"/g, '&quot;')}" placeholder="Enter username" />
 
                 <label class="field-label" for="profile-outcode">Home Postcode (Outcode)</label>
@@ -247,6 +255,33 @@ window.OverlaysUI = (function () {
                     `).join('')}
                 </select>
                 <p class="field-hint">Used for local BS postcode district leaderboards. No full address is ever stored.</p>
+
+                                <div id="resident-upgrade-fields" style="display: ${showResidentFields ? 'flex' : 'none'}; flex-direction: column; gap: 10px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.12);">
+                    <div class="settings-group-title">Resident Leaderboard Registration</div>
+
+                    <select id="profile-age-bracket" class="modal-input">
+                        ${[
+                            { value: 'under_18', label: 'Under 18' },
+                            { value: '18_24', label: '18-24' },
+                            { value: '25_34', label: '25-34' },
+                            { value: '35_44', label: '35-44' },
+                            { value: '45_54', label: '45-54' },
+                            { value: '55_plus', label: '55+' }
+                        ].map(b => `
+                            <option value="${b.value}" ${profile.ageBracket === b.value ? 'selected' : ''}>${b.label}</option>
+                        `).join('')}
+                    </select>
+
+
+                    ${!isCurrentlyResident ? `
+                        <label class="field-label" for="profile-email">Email Address</label>
+                        <input type="email" id="profile-email" class="modal-input" placeholder="you@example.com" />
+
+                        <p class="field-hint">Links your progress permanently and unlocks BS district leaderboards and daily fun bits.</p>
+                    ` : `
+                        <p class="field-hint">✅ Registered BS Resident — your discoveries count toward the ${profile.outcode} leaderboard.</p>
+                    `}
+                </div>
 
                 <button type="button" id="save-profile-btn" class="modal-primary-btn">Save Profile</button>
                 <div id="profile-save-msg" class="modal-feedback"></div>
@@ -287,28 +322,118 @@ window.OverlaysUI = (function () {
             });
         });
 
-        document.getElementById('save-profile-btn').addEventListener('click', async () => {
-            const rawName = document.getElementById('profile-username').value.trim();
-            const username = rawName.length >= 2 ? rawName : 'Bristol Explorer';
-            const outcode = document.getElementById('profile-outcode').value;
+        const outcodeSelect = document.getElementById('profile-outcode');
+        const residentBox = document.getElementById('resident-upgrade-fields');
+        const saveBtn = document.getElementById('save-profile-btn');
 
-            const savedProfile = await window.UserAccountService.saveProfile({
-                username,
-                avatar: selectedAvatar,
-                avatarType: selectedAvatarType,
-                outcode
-            });
+        function syncFormMode() {
+            const isVisitor = outcodeSelect.value === 'Visitor';
+            residentBox.style.display = isVisitor ? 'none' : 'flex';
+            if (isVisitor) {
+                saveBtn.textContent = 'Save Visitor Profile';
+            } else if (isCurrentlyResident) {
+                saveBtn.textContent = 'Update Resident Profile';
+            } else {
+                saveBtn.textContent = 'Upgrade to Resident';
+            }
+        }
 
-            window.UserAccountService.renderProfileFab(savedProfile);
+        outcodeSelect.addEventListener('change', syncFormMode);
+        syncFormMode();
 
-            window.UserAccountService.triggerHaptic(30);
+        saveBtn.addEventListener('click', async () => {
             const msg = document.getElementById('profile-save-msg');
-            msg.textContent = 'Profile saved!';
-            setTimeout(() => { msg.textContent = ''; }, 2000);
+            const rawName = document.getElementById('profile-username').value.trim();
+            const username = rawName.length >= 2 ? rawName : 'BristolExplorer123';
+            const outcode = outcodeSelect.value;
+            const isVisitor = outcode === 'Visitor';
+
+            try {
+                msg.style.color = '#00b4d8';
+                msg.textContent = 'Saving...';
+
+                if (isVisitor) {
+                    if (window.GameAPI && navigator.onLine) {
+                        await window.GameAPI.updateProfile({
+                            username,
+                            avatar: selectedAvatar,
+                            avatarType: selectedAvatarType,
+                            outcode: 'Visitor',
+                            ageBracket: null,
+                            isResident: false
+                        });
+                    }
+                    const saved = await window.UserAccountService.saveProfile({
+                        username,
+                        avatar: selectedAvatar,
+                        avatarType: selectedAvatarType,
+                        outcode: 'Visitor',
+                        isResident: false
+                    });
+                    window.UserAccountService.renderProfileFab(saved);
+                    msg.style.color = '#4ad66d';
+                    msg.textContent = 'Visitor profile saved!';
+                } else if (!isCurrentlyResident) {
+                    const ageBracket = document.getElementById('profile-age-bracket').value;
+                    const email = document.getElementById('profile-email').value.trim();
+
+                    if (!email) {
+                        throw new Error('Enter a valid email.');
+                    }
+
+                    await window.GameAPI.upgradeToResident({
+                        email,
+                        username,
+                        avatar: selectedAvatar,
+                        avatarType: selectedAvatarType,
+                        outcode,
+                        ageBracket
+                    });
+
+                    const saved = await window.UserAccountService.saveProfile({
+                        username,
+                        avatar: selectedAvatar,
+                        avatarType: selectedAvatarType,
+                        outcode,
+                        ageBracket,
+                        isResident: true
+                    });
+                    window.UserAccountService.renderProfileFab(saved);
+                    msg.style.color = '#4ad66d';
+                    msg.textContent = 'Upgraded to BS Resident!';
+                } else {
+                    const ageBracket = document.getElementById('profile-age-bracket').value;
+                    if (window.GameAPI && navigator.onLine) {
+                        await window.GameAPI.updateProfile({
+                            username,
+                            avatar: selectedAvatar,
+                            avatarType: selectedAvatarType,
+                            outcode,
+                            ageBracket,
+                            isResident: true
+                        });
+                    }
+                    const saved = await window.UserAccountService.saveProfile({
+                        username,
+                        avatar: selectedAvatar,
+                        avatarType: selectedAvatarType,
+                        outcode,
+                        ageBracket,
+                        isResident: true
+                    });
+                    window.UserAccountService.renderProfileFab(saved);
+                    msg.style.color = '#4ad66d';
+                    msg.textContent = 'Resident profile updated!';
+                }
+
+                window.UserAccountService.triggerHaptic(30);
+            } catch (err) {
+                msg.style.color = '#f87171';
+                msg.textContent = err.message || 'Could not save profile.';
+            }
+            setTimeout(() => { msg.textContent = ''; }, 3000);
         });
 
-
-        // Two-step confirmation to prevent accidental account deletion
         let confirmDeleteArmed = false;
         const delBtn = document.getElementById('delete-account-btn');
         delBtn.addEventListener('click', async () => {
@@ -325,7 +450,7 @@ window.OverlaysUI = (function () {
             alert('Your account and local progress have been permanently deleted.');
             location.reload();
         });
-        }
+    }
 
     function openSettingsModal() {
         const settings = window.UserAccountService.getSettings();
@@ -395,6 +520,28 @@ window.OverlaysUI = (function () {
                         </details>
                     `).join('')}
                 </div>
+
+                <div class="settings-group-title" style="margin-top: 14px;">Feedback & Bug Reports</div>
+                <button type="button" id="toggle-feedback-btn" class="upload-photo-btn" style="width: 100%; text-align: center; justify-content: center;">
+                    🐞 Report a Bug or Suggest an Improvement
+                </button>
+
+                <div id="feedback-form-box" style="display: none; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12);">
+                    <label class="field-label" for="feedback-category">Report Type</label>
+                    <select id="feedback-category" class="modal-input">
+                        <option value="bug">🐞 Bug / Glitch</option>
+                        <option value="improvement">💡 Game Improvement / Idea</option>
+                        <option value="other">💬 General Feedback</option>
+                    </select>
+
+                    <label class="field-label" for="feedback-text">Details (max 1000 characters)</label>
+                    <textarea id="feedback-text" class="modal-input" rows="4" maxlength="1000"
+                              placeholder="Describe what happened or what you'd love to see in Bristol..."
+                              style="resize: vertical; font-family: inherit;"></textarea>
+
+                    <button type="button" id="submit-feedback-btn" class="modal-primary-btn">Send Report</button>
+                    <div id="feedback-status-msg" class="modal-feedback"></div>
+                </div>
             </div>
         `;
 
@@ -424,6 +571,60 @@ window.OverlaysUI = (function () {
 
         document.getElementById('toggle-wakelock').addEventListener('change', (e) => {
             window.UserAccountService.saveSettings({ wakeLock: e.target.checked });
+        });
+
+        // Toggle & submit bug/improvement report
+        const toggleFeedbackBtn = document.getElementById('toggle-feedback-btn');
+        const feedbackBox = document.getElementById('feedback-form-box');
+        const submitFeedbackBtn = document.getElementById('submit-feedback-btn');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackCategory = document.getElementById('feedback-category');
+        const feedbackMsg = document.getElementById('feedback-status-msg');
+
+        toggleFeedbackBtn.addEventListener('click', () => {
+            const isHidden = feedbackBox.style.display === 'none';
+            feedbackBox.style.display = isHidden ? 'flex' : 'none';
+            if (isHidden) {
+                feedbackText.focus();
+            }
+        });
+
+        submitFeedbackBtn.addEventListener('click', async () => {
+            const message = feedbackText.value.trim();
+            const category = feedbackCategory.value;
+
+            if (message.length < 5) {
+                feedbackMsg.style.color = '#f87171';
+                feedbackMsg.textContent = 'Please enter at least 5 characters.';
+                return;
+            }
+
+            if (!navigator.onLine || !window.GameAPI || typeof window.GameAPI.submitFeedback !== 'function') {
+                feedbackMsg.style.color = '#f87171';
+                feedbackMsg.textContent = 'You need an internet connection to send a report.';
+                return;
+            }
+
+            submitFeedbackBtn.disabled = true;
+            feedbackMsg.style.color = '#00b4d8';
+            feedbackMsg.textContent = 'Sending report...';
+
+            try {
+                await window.GameAPI.submitFeedback({ message, category });
+                window.UserAccountService.triggerHaptic(35);
+                feedbackText.value = '';
+                feedbackMsg.style.color = '#4ad66d';
+                feedbackMsg.textContent = 'Thanks! Your report has been sent.';
+                setTimeout(() => {
+                    feedbackMsg.textContent = '';
+                    feedbackBox.style.display = 'none';
+                }, 2000);
+            } catch (err) {
+                feedbackMsg.style.color = '#f87171';
+                feedbackMsg.textContent = err.message || 'Could not send report. Please try again.';
+            } finally {
+                submitFeedbackBtn.disabled = false;
+            }
         });
     }
 

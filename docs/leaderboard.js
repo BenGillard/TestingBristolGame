@@ -41,77 +41,81 @@ window.LeaderboardUI = (function() {
         return gen1Total + gen2Total;
     }
 
-    // Replace this mock loader with your live backend API call (e.g., Supabase) later
     async function fetchLeaderboardData() {
-        const localTotal = getLocalPlayerTotal();
-        const profile = window.UserAccountService
-            ? await window.UserAccountService.getProfile()
-            : { username: "Bristol Explorer", avatar: "🧭", outcode: "BS5" };
-
-        const userOutcode = profile.outcode || "BS5";
-        const isVisitor = userOutcode === "Visitor";
-
-        const basePostcodes = [
-            { code: "BS5", name: BS_AREA_NAMES.BS5, players: 42, total: 1280 },
-            { code: "BS8", name: BS_AREA_NAMES.BS8, players: 38, total: 1195 },
-            { code: "BS1", name: BS_AREA_NAMES.BS1, players: 51, total: 1140 },
-            { code: "BS7", name: BS_AREA_NAMES.BS7, players: 29, total: 960 },
-            { code: "BS3", name: BS_AREA_NAMES.BS3, players: 34, total: 890 }
-        ];
-
-        // Add user's selected BS outcode to preview rankings if not already in the top 5
-        if (!isVisitor && !basePostcodes.some(p => p.code === userOutcode)) {
-            basePostcodes.push({
-                code: userOutcode,
-                name: BS_AREA_NAMES[userOutcode] || "Bristol District",
-                players: 18,
-                total: 740
-            });
+        let profile = { username: "Bristol Explorer", avatar: "🧭", outcode: "BS5" };
+        try {
+            if (window.UserAccountService && window.UserAccountService.getProfile) {
+                const loaded = await window.UserAccountService.getProfile();
+                if (loaded) profile = loaded;
+            }
+        } catch (err) {
+            console.warn("Using default profile for leaderboard:", err.message);
         }
 
-        const postcodes = basePostcodes
-            .map(district => {
-                const isUserDistrict = !isVisitor && district.code === userOutcode;
-                return {
-                    ...district,
-                    total: isUserDistrict ? district.total + localTotal : district.total,
-                    isUserDistrict
-                };
-            })
-            .sort((a, b) => b.total - a.total)
-            .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+        const userOutcode = profile.outcode || "BS5";
 
-        const players = [
-            { username: "BrunelWalker", avatar: "🌉", postcode: "BS8", total: 148, isCurrentUser: false },
-            { username: "AvonScout", avatar: "⛵", postcode: "BS1", total: 132, isCurrentUser: false },
-            { username: "CabotRunner", avatar: "🔭", postcode: "BS7", total: 119, isCurrentUser: false },
-            {
-                username: profile.username,
-                avatar: profile.avatar,
-                avatarType: profile.avatarType || 'emoji',
-                postcode: userOutcode,
-                total: localTotal,
-                isCurrentUser: true
+        if (window.GameAPI && navigator.onLine) {
+            try {
+                const [rawOutcodes, rawPlayers] = await Promise.all([
+                    window.GameAPI.getOutcodeLeaderboard(),
+                    window.GameAPI.getIndividualLeaderboard()
+                ]);
+
+                const postcodes = rawOutcodes.map((row, idx) => ({
+                    rank: idx + 1,
+                    code: row.outcode,
+                    name: BS_AREA_NAMES[row.outcode] || "Bristol District",
+                    players: row.active_residents,
+                    total: row.total_points,
+                    isUserDistrict: row.outcode === userOutcode
+                }));
+
+                const players = rawPlayers.map((row, idx) => ({
+                    rank: idx + 1,
+                    username: row.username,
+                    avatar: row.avatar || "🧭",
+                    avatarType: row.avatar_type || "emoji",
+                    postcode: row.outcode || "Visitor",
+                    total: row.total_discovered,
+                    isCurrentUser: row.username === profile.username
+                }));
+
+                return { isLiveBackend: true, profile, postcodes, players };
+            } catch (err) {
+                console.warn("Leaderboard fetch failed, showing offline preview:", err.message);
             }
+        }
 
-        ]
-            .sort((a, b) => b.total - a.total)
-            .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
-
-        return {
-            isLiveBackend: false,
-            profile,
-            postcodes,
-            players
-        };
+        return { isLiveBackend: false, profile, postcodes: [], players: [] };
     }
+
+
 
     async function render() {
         const container = document.getElementById('leaderboard-content');
         if (!container) return;
 
         const data = await fetchLeaderboardData();
-        const isVisitor = data.profile.outcode === "Visitor";
+        // If user is a Visitor, show upgrade prompt instead of leaderboard
+        if (!data.profile.isResident || data.profile.outcode === 'Visitor') {
+            container.innerHTML = `
+                <div class="placeholder-card" style="text-align: center; padding: 28px 18px;">
+                    <div style="font-size: 36px; margin-bottom: 10px;">🏆</div>
+                    <h3 style="color: #ffb703; margin-bottom: 8px;">Resident Leaderboards</h3>
+                    <p style="margin-bottom: 16px; line-height: 1.45;">
+                        You are currently exploring as a <strong>Visitor</strong>. Link a Bristol postcode (BS1–BS49) to unlock district standings and top explorer rankings.
+                    </p>
+                    <button type="button" id="lb-upgrade-btn" class="modal-primary-btn" style="max-width: 240px;">
+                        Set Up Resident Account
+                    </button>
+                </div>
+            `;
+            document.getElementById('lb-upgrade-btn')?.addEventListener('click', () => {
+                if (window.OverlaysUI) window.OverlaysUI.openProfileModal();
+            });
+            return;
+        }
+
 
         container.innerHTML = `
             <div class="lb-wrapper">
@@ -151,6 +155,9 @@ window.LeaderboardUI = (function() {
     }
 
     function renderPostcodeRows(rows) {
+        if (!rows || rows.length === 0) {
+            return `<div class="placeholder-card">No registered BS residents on the board yet — open your Profile (👤) to claim your district!</div>`;
+        }
         return rows.map(row => `
             <div class="lb-row ${row.isUserDistrict ? 'highlight-row' : ''}">
                 <div class="lb-rank">#${row.rank}</div>
@@ -167,6 +174,9 @@ window.LeaderboardUI = (function() {
     }
 
     function renderPlayerRows(rows) {
+        if (!rows || rows.length === 0) {
+            return `<div class="placeholder-card">No ranked explorers yet — register as a Resident in your Profile (👤) to appear here!</div>`;
+        }
         return rows.map(row => {
             const isImg = row.avatarType === 'image' || String(row.avatar || '').startsWith('data:image/');
             const avatarHtml = row.avatar
