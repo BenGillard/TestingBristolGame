@@ -298,25 +298,80 @@ if (!window.InventoryUI) {
     map.getPane('postcodePane').style.pointerEvents = 'none';
 
     // Load BS Postcode District Boundaries (BS1 - BS49)
+    let bsPostcodeFeatures = [];
+
+    function extractRings(geometry) {
+        if (!geometry) return [];
+        if (geometry.type === 'Polygon') return [geometry.coordinates[0]];
+        if (geometry.type === 'MultiPolygon') return geometry.coordinates.map(poly => poly[0]);
+        if (geometry.type === 'GeometryCollection' && Array.isArray(geometry.geometries)) {
+            return geometry.geometries.flatMap(extractRings);
+        }
+        return [];
+    }
+
+    function isInsideBristol(latlng) {
+        if (!bsPostcodeFeatures.length) return BRISTOL_BOUNDS.contains(latlng);
+        const lng = latlng.lng, lat = latlng.lat;
+
+        for (const feature of bsPostcodeFeatures) {
+            const rings = extractRings(feature.geometry);
+            for (const ring of rings) {
+                let inside = false;
+                for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                    const xi = ring[i][0], yi = ring[i][1];
+                    const xj = ring[j][0], yj = ring[j][1];
+                    const intersect = ((yi > lat) !== (yj > lat)) &&
+                        (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi);
+                    if (intersect) inside = !inside;
+                }
+                if (inside) return true;
+            }
+        }
+        return false;
+    }
+
+    const postcodeLabelsLayer = L.layerGroup().addTo(map);
+
     fetch('assets/bs_postcodes.geojson')
         .then(res => {
             if (!res.ok) throw new Error('Postcode GeoJSON not found');
             return res.json();
         })
         .then(geojsonData => {
-            L.geoJSON(geojsonData, {
+            bsPostcodeFeatures = geojsonData.features || [];
+
+            const postcodeLayer = L.geoJSON(geojsonData, {
                 pane: 'postcodePane',
                 interactive: false,
                 style: {
-                    color: '#ffffff',
-                    weight: 1.2,
-                    opacity: 0.22,
-                    fillOpacity: 0
+                    color: '#00b4d8',
+                    weight: 1.6,
+                    opacity: 0.4,
+                    fillColor: '#00b4d8',
+                    fillOpacity: 0.03
+                },
+                onEachFeature: (feature, layer) => {
+                    const code = feature.properties?.name || feature.properties?.Name || feature.properties?.postdist;
+                    if (code) {
+                        const center = layer.getBounds().getCenter();
+                        L.marker(center, {
+                            pane: 'postcodePane',
+                            interactive: false,
+                            icon: L.divIcon({
+                                className: 'postcode-label',
+                                html: `<span>${code}</span>`,
+                                iconSize:[40,16],
+                                iconAnchor: [20, 8]
+                            })
+                        }).addTo(postcodeLabelsLayer);
+                    }
                 }
             }).addTo(map);
+
+            map.setMaxBounds(postcodeLayer.getBounds().pad(0.05));
         })
         .catch(err => console.warn('Postcode overlay skipped:', err));
-
 
     const collectiblesLayer = L.layerGroup().addTo(map);
 
@@ -570,14 +625,14 @@ if (!window.InventoryUI) {
                 }
 
                 if (isValid) {
-                if (!isInsideBristol(currentPos)) {
-                    nearbyNode = null;
-                    claimBtn.style.display = "none";
-                    statusDisplay.textContent = "📍 You are outside Bristol (BS Postcodes). Return to Bristol to find treasures!";
-                    statusDisplay.style.color = "#ffb703";
-                } else if (isValid) {
-                    checkProximity(currentPos);
-}
+                    if (!isInsideBristol(currentPos)) {
+                        nearbyNode = null;
+                        claimBtn.style.display = "none";
+                        statusDisplay.textContent = "📍 You are outside Bristol (BS Postcodes). Return to Bristol to find treasures!";
+                        statusDisplay.style.color = "#ffb703";
+                    } else {
+                        checkProximity(currentPos);
+                    }
                 }
             },
             (err) => {
