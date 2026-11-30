@@ -1,12 +1,16 @@
 TestingBristolGame/
-├── public/
+├── docs/
 │   ├── manifest.json         # Defines PWA characteristics and aesthetics (icons, splash screen)
-│   ├── sw.js                 # Service Worker for offline asset caching
-│   └── assets/               # Local images, custom collectible icons
-├── src/
-│   ├── main.ts               # Core app initialization & map rendering
-│   ├── mapManager.ts         # Handles Leaflet layers, geofences, and zoom caps
-│   ├── gameLogic.ts          # Crafting/merging algorithms, item tiering math
+│   ├── data/                 # For dailies and bulletin uploads
+│   └── assets/               # Any json files from which collectibles can be added. Separated by theme
+│   ├── game.js               # Core app initialization & map rendering
+│   ├── collectibles.js       # Crafting/merging algorithms
+│   ├── bulletin.js           # 
+│   ├── dailies.js            # 
+│   ├── inventory.js          # 
+│   ├── leaderboard.js        # 
+│   ├── modals.js             # 
+│   ├── tabs.js               # 
 │   └── supabaseClient.ts     # Connection settings for data syncing
-├── index.html                # Entry point
-└── package.json              # Vite & TypeScript dependencies
+    ├── index.html                # Entry point
+    ├── style.css                 # General appearance settings
