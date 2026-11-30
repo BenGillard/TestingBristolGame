@@ -351,6 +351,10 @@ if (!window.InventoryUI) {
             // Skip drawing nodes outside the current screen view for fast mobile performance
             if (!visibleBounds.contains([node.lat, node.lng])) return;
 
+            // Hide personal spawns when zoomed out so map stays uncluttered
+            const currentZoom = map.getZoom();
+            if (node.tier !== "global" && currentZoom < 14) return;
+
             const isGlobal = node.tier === "global";
             let strokeColor = isGlobal ? '#ffb703' : '#00b4d8';
             let fillColor = isGlobal ? '#ffb703' : '#00b4d8';
@@ -566,7 +570,14 @@ if (!window.InventoryUI) {
                 }
 
                 if (isValid) {
+                if (!isInsideBristol(currentPos)) {
+                    nearbyNode = null;
+                    claimBtn.style.display = "none";
+                    statusDisplay.textContent = "📍 You are outside Bristol (BS Postcodes). Return to Bristol to find treasures!";
+                    statusDisplay.style.color = "#ffb703";
+                } else if (isValid) {
                     checkProximity(currentPos);
+}
                 }
             },
             (err) => {

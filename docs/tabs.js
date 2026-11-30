@@ -24,6 +24,7 @@ window.TabRouter = (function() {
         if (tabId === 'tab-bulletin' && window.BulletinUI) window.BulletinUI.render();
         if (tabId === 'tab-inventory' && window.InventoryUI) window.InventoryUI.render();
         if (tabId === 'tab-leaderboard' && window.LeaderboardUI) window.LeaderboardUI.render();
+        if (tabId === 'tab-badges' && window.BadgesUI) window.BadgesUI.render();
     }
 
     window.addEventListener('DOMContentLoaded', () => {

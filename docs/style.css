@@ -112,6 +112,21 @@ html, body, #map {
     color: #0d1b2a;
 }
 
+/* Postcode Label (Top-Center of Map) */
+.postcode-label span {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+}
+body.light-ui .postcode-label span {
+    color: rgba(13, 27, 42, 0.65);
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+
 /* Bottom 5-Icon Navigation Bar */
 #bottom-nav {
     position: fixed;
