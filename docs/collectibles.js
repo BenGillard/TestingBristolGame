@@ -399,6 +399,6 @@ function claimNode(node) {
         grantResource,
         consumeResources,
         addCraftedItem,
-        setboundaryFeatures
+        setBoundaryFeatures
     };
 })();
