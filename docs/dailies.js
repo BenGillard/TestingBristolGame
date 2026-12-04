@@ -319,6 +319,7 @@ window.DailiesUI = (function() {
                 state.streak += 1;
                 state.checkinRewardText = awardPlayer(rollRandomGen1Reward(1));
                 persist();
+                window.dispatchEvent(new Event('gameProgressUpdated'));
                 render();
             });
         }

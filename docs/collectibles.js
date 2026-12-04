@@ -286,10 +286,12 @@ function claimNode(node) {
         });
     }
 
+    saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
+    persist();
+    window.dispatchEvent(new Event('gameProgressUpdated'));
+
     return RESOURCE_STYLES[node.type];
 }
-
-
 
     function grantResource(type, amount = 1) {
         if (!RESOURCE_STYLES[type]) return null;
@@ -317,6 +319,7 @@ function claimNode(node) {
             saveData.discovered.push(itemId);
         }
         persist();
+        window.dispatchEvent(new Event('gameProgressUpdated'));
     }
 
     return {

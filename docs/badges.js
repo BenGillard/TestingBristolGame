@@ -1,66 +1,264 @@
 window.BadgesUI = (function () {
+    const UNLOCKED_KEY = 'bristol_badges_v1';
+    let currentFilter = 'all'; // 'all' | 'unlocked' | 'locked'
+
     const BADGES = [
+        // --- Exploration Milestones ---
         {
             id: 'first_cache',
             icon: '🧭',
             title: 'First Footsteps',
             desc: 'Claim your first Mystery Cache in Bristol.',
-            check: (stats) => stats.totalFound >= 1
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 1), target: 1 }),
+            check: (s) => s.totalClaimed >= 1
         },
         {
             id: 'ten_caches',
             icon: '🎒',
-            title: 'Bristol Rambler',
-            desc: 'Discover 10 collectibles across the city.',
-            check: (stats) => stats.totalFound >= 10
+            title: 'Harbourside Rambler',
+            desc: 'Claim 10 Mystery Caches across the city.',
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 10), target: 10 }),
+            check: (s) => s.totalClaimed >= 10
+        },
+        {
+            id: 'twentyfive_caches',
+            icon: '🥾',
+            title: 'Avon Gorge Trailblazer',
+            desc: 'Claim 25 Mystery Caches across Bristol.',
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 25), target: 25 }),
+            check: (s) => s.totalClaimed >= 25
+        },
+        {
+            id: 'fifty_caches',
+            icon: '👑',
+            title: 'Cabot Tower Legend',
+            desc: 'Claim 50 Mystery Caches in total.',
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 50), target: 50 }),
+            check: (s) => s.totalClaimed >= 50
+        },
+
+        // --- Resource & Crafting Badges ---
+        {
+            id: 'resource_hoarder',
+            icon: '📦',
+            title: 'St Nick’s Collector',
+            desc: 'Hold 15 or more base resources in your bag at once.',
+            progress: (s) => ({ current: Math.min(s.currentResources, 15), target: 15 }),
+            check: (s) => s.currentResources >= 15
         },
         {
             id: 'first_craft',
             icon: '🔥',
-            title: 'Apprentice Forger',
-            desc: 'Discover your first 2nd-Generation item.',
-            check: (stats) => stats.discoveredCount >= 1
+            title: 'Temple Quarter Tinker',
+            desc: 'Forge your first 2nd-Generation item.',
+            progress: (s) => ({ current: Math.min(s.discoveredCount, 1), target: 1 }),
+            check: (s) => s.discoveredCount >= 1
+        },
+        {
+            id: 'craft_stockpile',
+            icon: '⚗️',
+            title: 'Clifton Alchemist',
+            desc: 'Craft 5 total 2nd-Generation items.',
+            progress: (s) => ({ current: Math.min(s.totalCraftedItems, 5), target: 5 }),
+            check: (s) => s.totalCraftedItems >= 5
         },
         {
             id: 'master_forger',
-            icon: '⚗️',
-            title: 'Master Alchemist',
-            desc: 'Unlock all 6 2nd-Generation recipes.',
-            check: (stats) => stats.discoveredCount >= 6
+            icon: '🏆',
+            title: 'Brunel’s Master Engineer',
+            desc: 'Discover all 6 2nd-Generation recipes.',
+            progress: (s) => ({ current: Math.min(s.discoveredCount, 6), target: 6 }),
+            check: (s) => s.discoveredCount >= 6
         },
+
+        // --- Daily Streaks & Community ---
         {
             id: 'streak_3',
-            icon: '🔥',
-            title: '3-Day Explorer',
+            icon: '☕',
+            title: 'Stokes Croft Regular',
             desc: 'Reach a 3-day check-in streak.',
-            check: (stats) => stats.streak >= 3
+            progress: (s) => ({ current: Math.min(s.streak, 3), target: 3 }),
+            check: (s) => s.streak >= 3
+        },
+        {
+            id: 'streak_7',
+            icon: '🎈',
+            title: 'Fiesta Weekender',
+            desc: 'Reach a 7-day check-in streak.',
+            progress: (s) => ({ current: Math.min(s.streak, 7), target: 7 }),
+            check: (s) => s.streak >= 7
         },
         {
             id: 'resident',
             icon: '🌉',
-            title: 'BS Local',
-            desc: 'Register as a Bristol Resident.',
-            check: (stats) => stats.isResident
+            title: 'Clifton Suspension Local',
+            desc: 'Register as an official Bristol Resident.',
+            progress: (s) => ({ current: s.isResident ? 1 : 0, target: 1 }),
+            check: (s) => s.isResident
+        },
+        {
+            id: 'all_rounder',
+            icon: '🌟',
+            title: 'Spirit of Bristol',
+            desc: 'Become a Resident, discover 3 recipes, and claim 15 caches.',
+            progress: (s) => {
+                const steps = (s.isResident ? 1 : 0)
+                            + (s.discoveredCount >= 3 ? 1 : 0)
+                            + (s.totalClaimed >= 15 ? 1 : 0);
+                return { current: steps, target: 3 };
+            },
+            check: (s) => s.isResident && s.discoveredCount >= 3 && s.totalClaimed >= 15
         }
     ];
+
+    // --- Toast Notification Queue ---
+    let toastQueue = [];
+    let isToastShowing = false;
+
+    function ensureToastElement() {
+        let el = document.getElementById('badge-unlock-toast');
+        if (el) return el;
+
+        el = document.createElement('div');
+        el.id = 'badge-unlock-toast';
+        el.style.cssText = `
+            position: fixed;
+            top: -110px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: min(92vw, 360px);
+            padding: 12px 16px;
+            background: rgba(13, 27, 42, 0.96);
+            color: #e0e1dd;
+            border: 2px solid #ffb703;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+            user-select: none;
+        `;
+
+        el.innerHTML = `
+            <div id="badge-toast-icon" style="font-size: 30px; line-height: 1;">🏆</div>
+            <div style="flex: 1; min-width: 0;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #ffb703;">
+                    Badge Unlocked!
+                </div>
+                <div id="badge-toast-title" style="font-size: 15px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    Badge Title
+                </div>
+                <div id="badge-toast-desc" style="font-size: 12px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    Description
+                </div>
+            </div>
+        `;
+
+        el.addEventListener('click', () => {
+            el.style.top = '-110px';
+            if (window.TabRouter) window.TabRouter.switchTo('tab-badges');
+        });
+
+        document.body.appendChild(el);
+        return el;
+    }
+
+    function enqueueToast(badge) {
+        toastQueue.push(badge);
+        if (!isToastShowing) processToastQueue();
+    }
+
+    function processToastQueue() {
+        if (toastQueue.length === 0) {
+            isToastShowing = false;
+            return;
+        }
+
+        isToastShowing = true;
+        const badge = toastQueue.shift();
+        const toastEl = ensureToastElement();
+
+        document.getElementById('badge-toast-icon').textContent = badge.icon;
+        document.getElementById('badge-toast-title').textContent = badge.title;
+        document.getElementById('badge-toast-desc').textContent = badge.desc;
+
+        if (window.UserAccountService) {
+            window.UserAccountService.triggerHaptic([40, 40, 70]);
+        }
+
+        requestAnimationFrame(() => {
+            toastEl.style.top = '16px';
+        });
+
+        setTimeout(() => {
+            toastEl.style.top = '-110px';
+            setTimeout(processToastQueue, 400);
+        }, 3200);
+    }
+
+    // --- State & Evaluation ---
+    function getUnlockedIds() {
+        try {
+            return JSON.parse(localStorage.getItem(UNLOCKED_KEY) || '[]');
+        } catch {
+            return [];
+        }
+    }
 
     function gatherStats() {
         const CM = window.CollectibleManager;
         const dailies = JSON.parse(localStorage.getItem('bristol_dailies_v1') || '{}');
         const profile = JSON.parse(localStorage.getItem('bristol_player_profile_v1') || '{}');
-        const inv = CM ? CM.getInventory() : {};
-        const crafted = CM ? CM.getCrafted() : {};
+        const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v1') || '{}');
         const discovered = CM ? CM.getDiscovered() : [];
 
-        const gen1Sum = Object.values(inv).reduce((a, b) => a + (Number(b) || 0), 0);
-        const gen2Sum = Object.values(crafted).reduce((a, b) => a + (Number(b) || 0), 0);
+        const inv = CM ? CM.getInventory() : {};
+        const crafted = CM ? CM.getCrafted() : {};
+
+        const currentResources = Object.values(inv).reduce((a, b) => a + (Number(b) || 0), 0);
+        const totalCraftedItems = Object.values(crafted).reduce((a, b) => a + (Number(b) || 0), 0);
+        const fallbackTotal = currentResources + (totalCraftedItems * 2);
 
         return {
-            totalFound: gen1Sum + (gen2Sum * 2),
+            totalClaimed: typeof rawSave.totalClaimed === 'number' ? rawSave.totalClaimed : fallbackTotal,
+            currentResources,
+            totalCraftedItems,
             discoveredCount: discovered.length,
             streak: dailies.streak || 0,
             isResident: Boolean(profile.isResident)
         };
+    }
+
+    function evaluateAndNotify() {
+        const stats = gatherStats();
+        const unlocked = new Set(getUnlockedIds());
+        let newlyUnlocked = [];
+
+        BADGES.forEach(badge => {
+            if (!unlocked.has(badge.id) && badge.check(stats)) {
+                unlocked.add(badge.id);
+                newlyUnlocked.push(badge);
+            }
+        });
+
+        if (newlyUnlocked.length > 0) {
+            localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...unlocked]));
+            newlyUnlocked.forEach(enqueueToast);
+        }
+
+        const container = document.getElementById('badges-content');
+        if (container && container.offsetParent !== null) {
+            render();
+        }
+    }
+
+    function setFilter(filter) {
+        currentFilter = filter;
+        render();
     }
 
     function render() {
@@ -68,24 +266,114 @@ window.BadgesUI = (function () {
         if (!container) return;
 
         const stats = gatherStats();
-        const unlockedCount = BADGES.filter(b => b.check(stats)).length;
+        const unlockedSet = new Set(getUnlockedIds());
+
+        BADGES.forEach(b => {
+            if (b.check(stats)) unlockedSet.add(b.id);
+        });
+        localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...unlockedSet]));
+
+        const totalCount = BADGES.length;
+        const unlockedCount = unlockedSet.size;
+        const lockedCount = totalCount - unlockedCount;
+                const visibleBadges = BADGES.filter(b => {
+            const isUnlocked = unlockedSet.has(b.id);
+            if (currentFilter === 'unlocked') return isUnlocked;
+            if (currentFilter === 'locked') return !isUnlocked;
+            return true;
+        });
+
+        const filters = [
+            { id: 'all', label: `All (${totalCount})` },
+            { id: 'unlocked', label: `Unlocked (${unlockedCount})` },
+            { id: 'locked', label: `Locked (${lockedCount})` }
+        ];
+
+        const emptyMsg = currentFilter === 'unlocked'
+            ? 'No badges unlocked yet—explore Bristol to earn your first!'
+            : 'Incredible! You have unlocked every Bristol badge.';
 
         container.innerHTML = `
-            <h3 class="inv-section-title">Explorer Badges (${unlockedCount}/${BADGES.length})</h3>
-            <div class="inv-grid">
-                ${BADGES.map(badge => {
-                    const unlocked = badge.check(stats);
+            <h3 class="inv-section-title">Explorer Badges (${unlockedCount}/${totalCount})</h3>
+
+            <div class="badge-filter-bar" style="display: flex; gap: 8px; margin-bottom: 14px;">
+                ${filters.map(f => {
+                    const active = currentFilter === f.id;
                     return `
-                        <div class="inv-box ${unlocked ? 'discovered-box' : 'unknown-box'}">
-                            <div class="inv-icon">${unlocked ? badge.icon : '🔒'}</div>
-                            <div class="inv-name">${badge.title}</div>
-                            <div class="field-hint" style="font-size: 11px; margin-top: 4px;">${badge.desc}</div>
-                        </div>
+                        <button
+                            type="button"
+                            data-badge-filter="${f.id}"
+                            style="
+                                flex: 1;
+                                padding: 7px 10px;
+                                border-radius: 999px;
+                                font-size: 12px;
+                                font-weight: 700;
+                                cursor: pointer;
+                                border: 1px solid ${active ? '#ffb703' : 'rgba(255, 255, 255, 0.16)'};
+                                background: ${active ? '#ffb703' : 'rgba(255, 255, 255, 0.06)'};
+                                color: ${active ? '#0d1b2a' : '#e0e1dd'};
+                                transition: all 0.2s ease;
+                            "
+                        >${f.label}</button>
                     `;
                 }).join('')}
             </div>
+
+            ${visibleBadges.length === 0 ? `
+                <div class="field-hint" style="text-align: center; padding: 28px 12px; font-size: 13px;">
+                    ${emptyMsg}
+                </div>
+            ` : `
+                <div class="inv-grid">
+                    ${visibleBadges.map(badge => {
+                        const isUnlocked = unlockedSet.has(badge.id);
+                        const { current, target } = badge.progress(stats);
+                        const displayCurrent = isUnlocked ? target : current;
+                        const pct = Math.min(100, Math.round((displayCurrent / target) * 100));
+                        const barColor = isUnlocked ? '#2ec4b6' : '#ffb703';
+
+                        return `
+                            <div class="inv-box ${isUnlocked ? 'discovered-box' : 'unknown-box'}" style="display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <div class="inv-icon">${isUnlocked ? badge.icon : '🔒'}</div>
+                                    <div class="inv-name">${badge.title}</div>
+                                    <div class="field-hint" style="font-size: 11px; margin-top: 4px;">${badge.desc}</div>
+                                </div>
+                                <div style="width: 100%; margin-top: 10px;">
+                                    <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; color: ${isUnlocked ? '#2ec4b6' : '#94a3b8'}; margin-bottom: 4px;">
+                                        <span>${isUnlocked ? 'Unlocked' : 'Progress'}</span>
+                                        <span>${displayCurrent} / ${target}</span>
+                                    </div>
+                                    <div style="width: 100%; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden;">
+                                        <div style="width: ${pct}%; height: 100%; background: ${barColor}; border-radius: 999px; transition: width 0.3s ease;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `}
         `;
+
+        container.querySelectorAll('[data-badge-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.UserAccountService) window.UserAccountService.triggerHaptic(15);
+                setFilter(btn.getAttribute('data-badge-filter'));
+            });
+        });
     }
 
-    return { render };
+    ['gameProgressUpdated', 'inventorySynced', 'profileUpdated'].forEach(evt => {
+        window.addEventListener(evt, evaluateAndNotify);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+        if (!localStorage.getItem('bristol_game_save_v1') && !localStorage.getItem('bristol_player_profile_v1')) {
+            localStorage.removeItem(UNLOCKED_KEY);
+        }
+    });
+
+    return { render, evaluateAndNotify, setFilter };
 })();
+
