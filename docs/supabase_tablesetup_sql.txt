@@ -37,9 +37,9 @@ create table if not exists inventory (
 -- Preloaded Daily Content (Synced to UK midnight)
 create table if not exists daily_schedule (
   active_date date primary key,
-  puzzle_question text not null,
-  puzzle_options jsonb not null,
-  puzzle_answer_index int not null,
+  quiz_question text not null,
+  quiz_options jsonb not null,
+  quiz_answer_index int not null,
   poll_question text,
   poll_options jsonb,
   challenge_text text not null

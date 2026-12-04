@@ -6,7 +6,7 @@ window.DailiesUI = (function() {
         checkin: {
             reward: { type: "stone", amount: 1 }
         },
-        puzzle: {
+        quiz: {
             question: "Which Bristol bridge opened in 1864 and spans the Avon Gorge?",
             options: [
                 "Clifton Suspension Bridge",
@@ -38,7 +38,7 @@ window.DailiesUI = (function() {
 
     let state = loadState();
     let todayContent = FALLBACK_CONTENT;
-    let pendingPuzzleChoice = null;
+    let pendingQuizChoice = null;
     let pendingPollChoice = null;
 
     function getMidnightDateKey() {
@@ -51,10 +51,10 @@ window.DailiesUI = (function() {
             streak,
             checkedIn: false,
             checkinRewardText: "",
-            puzzleAttempted: false,
-            puzzleSelectedIndex: null,
-            puzzleSolved: false,
-            puzzleRewardText: "",
+            quizAttempted: false,
+            quizSelectedIndex: null,
+            quizSolved: false,
+            quizRewardText: "",
             pollVote: null,
             pollRewardText: "",
             advertClaimed: false,
@@ -75,9 +75,9 @@ window.DailiesUI = (function() {
                     const isConsecutive = isYesterday(parsed.dateKey, todayKey);
                     return defaultState(todayKey, isConsecutive ? (parsed.streak || 0) : 0);
                 }
-                // Backwards compatibility if older save had puzzleSolved without puzzleAttempted
-                if (parsed.puzzleSolved && typeof parsed.puzzleAttempted !== 'boolean') {
-                    parsed.puzzleAttempted = true;
+                // Backwards compatibility if older save had quizSolved without quizAttempted
+                if (parsed.quizSolved && typeof parsed.quizAttempted !== 'boolean') {
+                    parsed.quizAttempted = true;
                 }
                 return parsed;
             }
@@ -150,17 +150,17 @@ window.DailiesUI = (function() {
             const row = await window.GameAPI.getTodaySchedule();
             if (!row) return;
 
-            const options = Array.isArray(row.puzzle_options) && row.puzzle_options.length > 0
-                ? row.puzzle_options
-                : FALLBACK_CONTENT.puzzle.options;
-            const answerIndex = typeof row.puzzle_answer_index === 'number'
-                ? row.puzzle_answer_index
+            const options = Array.isArray(row.quiz_options) && row.quiz_options.length > 0
+                ? row.quiz_options
+                : FALLBACK_CONTENT.quiz.options;
+            const answerIndex = typeof row.quiz_answer_index === 'number'
+                ? row.quiz_answer_index
                 : 0;
 
             todayContent = {
                 ...FALLBACK_CONTENT,
-                puzzle: {
-                    question: row.puzzle_question,
+                quiz: {
+                    question: row.quiz_question,
                     options,
                     answerIndex,
                     reward: { type: "stone", amount: 1 }
@@ -219,10 +219,10 @@ window.DailiesUI = (function() {
             return;
         }
 
-        const puzzleOptions = todayContent.puzzle.options || [];
-        const correctIdx = Number(todayContent.puzzle.answerIndex);
-        const correctLabel = puzzleOptions[correctIdx] || "Solved";
-        const activePuzzleSelection = state.puzzleAttempted ? state.puzzleSelectedIndex : pendingPuzzleChoice;
+        const quizOptions = todayContent.quiz.options || [];
+        const correctIdx = Number(todayContent.quiz.answerIndex);
+        const correctLabel = quizOptions[correctIdx] || "Solved";
+        const activequizSelection = state.quizAttempted ? state.quizSelectedIndex : pendingquizChoice;
 
         const activePollSelection = state.pollVote || pendingPollChoice;
 
@@ -270,41 +270,41 @@ window.DailiesUI = (function() {
                 </div>
 
                 <!-- 2. Daily Quiz -->
-                <div class="daily-card ${state.puzzleAttempted ? 'completed' : ''}">
+                <div class="daily-card ${state.quizAttempted ? 'completed' : ''}">
                     <div class="daily-card-top">
                         <span class="daily-badge">🧩 Daily Quiz</span>
                         <span class="daily-reward">+1 🎲 Gen 1</span>
                     </div>
-                    <p class="daily-desc">${todayContent.puzzle.question}</p>
+                    <p class="daily-desc">${todayContent.quiz.question}</p>
                     <div class="poll-options">
-                        ${puzzleOptions.map((opt, idx) => {
+                        ${quizOptions.map((opt, idx) => {
                             let extraStyle = '';
                             let suffix = '';
-                            if (state.puzzleAttempted) {
+                            if (state.quizAttempted) {
                                 if (idx === correctIdx) {
                                     extraStyle = 'border-color: #4ad66d; color: #4ad66d;';
                                     suffix = ' ✅';
-                                } else if (idx === state.puzzleSelectedIndex) {
+                                } else if (idx === state.quizSelectedIndex) {
                                     extraStyle = 'border-color: #f87171; color: #f87171;';
                                     suffix = ' ❌';
                                 }
                             }
                             return `
-                                <button class="poll-opt-btn puzzle-opt-btn ${activePuzzleSelection === idx ? 'selected' : ''}" 
-                                        data-index="${idx}" style="${extraStyle}" ${state.puzzleAttempted ? 'disabled' : ''}>
+                                <button class="poll-opt-btn quiz-opt-btn ${activequizSelection === idx ? 'selected' : ''}" 
+                                        data-index="${idx}" style="${extraStyle}" ${state.quizAttempted ? 'disabled' : ''}>
                                     ${opt}${suffix}
                                 </button>
                             `;
                         }).join('')}
                     </div>
-                    <button class="daily-btn" id="btn-daily-puzzle"
-                            ${(state.puzzleAttempted || pendingPuzzleChoice === null) ? 'disabled' : ''}>
-                        ${state.puzzleAttempted
-                            ? (state.puzzleSolved
-                                ? `Correct! (${state.puzzleRewardText || 'Reward Claimed'})`
+                    <button class="daily-btn" id="btn-daily-quiz"
+                            ${(state.quizAttempted || pendingquizChoice === null) ? 'disabled' : ''}>
+                        ${state.quizAttempted
+                            ? (state.quizSolved
+                                ? `Correct! (${state.quizRewardText || 'Reward Claimed'})`
                                 : `Incorrect — Answer: ${correctLabel}`)
-                            : pendingPuzzleChoice !== null
-                                ? `Submit Answer: "${puzzleOptions[pendingPuzzleChoice]}"`
+                            : pendingquizChoice !== null
+                                ? `Submit Answer: "${quizOptions[pendingquizChoice]}"`
                                 : 'Select an answer to submit'}
                     </button>
                 </div>
@@ -357,34 +357,34 @@ window.DailiesUI = (function() {
             });
         }
 
-        // Puzzle option selection
-        document.querySelectorAll('.puzzle-opt-btn').forEach(btn => {
+        // quiz option selection
+        document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                if (state.puzzleAttempted) return;
-                pendingPuzzleChoice = Number(btn.dataset.index);
+                if (state.quizAttempted) return;
+                pendingquizChoice = Number(btn.dataset.index);
                 render();
             });
         });
 
-        // Puzzle answer submission (only awards collectible if correct)
-        const puzzleBtn = document.getElementById('btn-daily-puzzle');
-        if (puzzleBtn && !state.puzzleAttempted && pendingPuzzleChoice !== null) {
-            puzzleBtn.addEventListener('click', () => {
-                const chosenIdx = pendingPuzzleChoice;
-                const isCorrect = chosenIdx === Number(todayContent.puzzle.answerIndex);
+        // quiz answer submission (only awards collectible if correct)
+        const quizBtn = document.getElementById('btn-daily-quiz');
+        if (quizBtn && !state.quizAttempted && pendingquizChoice !== null) {
+            quizBtn.addEventListener('click', () => {
+                const chosenIdx = pendingquizChoice;
+                const isCorrect = chosenIdx === Number(todayContent.quiz.answerIndex);
 
-                state.puzzleAttempted = true;
-                state.puzzleSelectedIndex = chosenIdx;
-                state.puzzleSolved = isCorrect;
-                pendingPuzzleChoice = null;
+                state.quizAttempted = true;
+                state.quizSelectedIndex = chosenIdx;
+                state.quizSolved = isCorrect;
+                pendingquizChoice = null;
 
                 if (isCorrect) {
-                    state.puzzleRewardText = awardPlayer(rollRandomGen1Reward(1));
+                    state.quizRewardText = awardPlayer(rollRandomGen1Reward(1));
                     if (window.UserAccountService) {
                         window.UserAccountService.triggerHaptic(50);
                     }
                 } else {
-                    state.puzzleRewardText = "";
+                    state.quizRewardText = "";
                 }
 
                 persist();
@@ -393,7 +393,7 @@ window.DailiesUI = (function() {
         }
 
         // Poll option selection
-        document.querySelectorAll('.poll-opt-btn:not(.puzzle-opt-btn)').forEach(btn => {
+        document.querySelectorAll('.poll-opt-btn:not(.quiz-opt-btn)').forEach(btn => {
             btn.addEventListener('click', () => {
                 if (state.pollVote) return;
                 pendingPollChoice = btn.dataset.opt;
