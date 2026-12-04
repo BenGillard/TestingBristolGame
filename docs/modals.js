@@ -165,7 +165,11 @@ window.OverlaysUI = (function () {
             a: 'Hopefully not! The game is designed to encourage walking and exploration. We consciously made the map visible and scrollable so you can plan a route and enjoy looking up whilst exploring Bristol.'
         },{
             q:'Will more features be added?',
-            a: 'Yes! This is an early prototype and we plan to add more features. We welcome your feedback and suggestions - please send them via our feedback button in the settings tab.'}
+            a: 'Yes! This is an early prototype and we plan to add more features. We welcome your feedback and suggestions - please send them via our feedback button in the settings tab.'
+        },{
+            q: 'Where do all the treasure caches go when I zoom out?',
+            a: 'The caches are still there! The personal caches are just hidden when zoomed out to reduce clutter. Zoom in to see them again. You can still see all the landmark, timed, and green caches at any zoom level.'
+        }
     ];
 
     function buildModalShell() {

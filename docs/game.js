@@ -340,6 +340,9 @@ if (!window.InventoryUI) {
         })
         .then(geojsonData => {
             bsPostcodeFeatures = geojsonData.features || [];
+            if (CM.setBoundaryFeatures) {
+                CM.setBoundaryFeatures(bsPostcodeFeatures);
+            }
 
             const postcodeLayer = L.geoJSON(geojsonData, {
                 pane: 'postcodePane',

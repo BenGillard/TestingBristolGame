@@ -11,6 +11,50 @@ window.CollectibleManager = (function() {
     const GLOBAL_COLLECTIBLES = [];
     let SCHEDULED_COLLECTIBLES = [];
 
+    // Defining boundary rings for the playable area (e.g., Bristol city limits) to filter personal collectible spawns 
+    let BOUNDARY_RINGS = [];
+
+    function extractBoundaryRings(geometry) {
+        if (!geometry) return [];
+        if (geometry.type === 'Polygon') return [geometry.coordinates[0]];
+        if (geometry.type === 'MultiPolygon') return geometry.coordinates.map(poly => poly[0]);
+        if (geometry.type === 'GeometryCollection' && Array.isArray(geometry.geometries)) {
+            return geometry.geometries.flatMap(extractBoundaryRings);
+        }
+        return [];
+    }
+
+    function isPointInsideBoundary(lat, lng) {
+        if (!BOUNDARY_RINGS.length) return true; // Fallback before GeoJSON finishes loading
+        for (const ring of BOUNDARY_RINGS) {
+            let inside = false;
+            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                const xi = ring[i][0], yi = ring[i][1];
+                const xj = ring[j][0], yj = ring[j][1];
+                const intersect = ((yi > lat) !== (yj > lat)) &&
+                    (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            if (inside) return true;
+        }
+        return false;
+    }
+
+    function setBoundaryFeatures(features) {
+        BOUNDARY_RINGS = (features || []).flatMap(f => extractBoundaryRings(f.geometry));
+        if (BOUNDARY_RINGS.length && Array.isArray(saveData.personalNodes)) {
+            const beforeCount = saveData.personalNodes.length;
+            saveData.personalNodes = saveData.personalNodes.filter(n =>
+                isPointInsideBoundary(n.lat, n.lng)
+            );
+            if (saveData.personalNodes.length !== beforeCount) {
+                persist();
+                window.dispatchEvent(new Event('osmCollectiblesLoaded'));
+            }
+        }
+    }
+
+
     function applyServerInventory(rows) {
         if (!Array.isArray(rows)) return;
 
@@ -226,25 +270,44 @@ window.CollectibleManager = (function() {
     function generatePersonalSpawns(cycleId) {
         const spawns = [];
         const keys = Object.keys(RESOURCE_STYLES);
-        let index = 0;
 
-        const latStep = 0.0027;
-        const lngStep = 0.0042;
+        const latMin = 51.3000, latMax = 51.6400;
+        const lngMin = -3.0000, lngMax = -2.4100;
 
-        for (let lat = 51.3000; lat <= 51.6400; lat += latStep) {
-            for (let lng = -3.0000; lng <= -2.4100; lng += lngStep) {
-                const type = keys[Math.floor(Math.random() * keys.length)];
-                spawns.push({
-                    id: `personal-${cycleId}-${index++}`,
-                    name: `Mystery Resource Deposit`,
-                    lat: Number((lat + (Math.random() - 0.5) * (latStep * 0.5)).toFixed(5)),
-                    lng: Number((lng + (Math.random() - 0.5) * (lngStep * 0.5)).toFixed(5)),
-                    type: type,
-                    tier: "personal",
-                    claimed: false
-                });
-            }
+        // ~300m average spacing across BS postcodes
+        const targetCount = 1200;
+        const minSpacingDeg = 0.0012; // ~110m minimum gap so caches never stack directly on top of each other
+        let attempts = 0;
+        const maxAttempts = targetCount * 15;
+
+        while (spawns.length < targetCount && attempts < maxAttempts) {
+            attempts++;
+
+            const lat = Number((latMin + Math.random() * (latMax - latMin)).toFixed(5));
+            const lng = Number((lngMin + Math.random() * (lngMax - lngMin)).toFixed(5));
+
+            // 1. Skip if outside BS postcode border
+            if (!isPointInsideBoundary(lat, lng)) continue;
+
+            // 2. Prevent caches from overlapping too closely
+            const tooClose = spawns.some(s =>
+                Math.abs(s.lat - lat) < minSpacingDeg &&
+                Math.abs(s.lng - lng) < minSpacingDeg
+            );
+            if (tooClose) continue;
+
+            const type = keys[Math.floor(Math.random() * keys.length)];
+            spawns.push({
+                id: `personal-${cycleId}-${spawns.length}`,
+                name: `Mystery Resource Deposit`,
+                lat: lat,
+                lng: lng,
+                type: type,
+                tier: "personal",
+                claimed: false
+            });
         }
+
         return spawns;
     }
 
@@ -336,5 +399,6 @@ function claimNode(node) {
         grantResource,
         consumeResources,
         addCraftedItem,
+        setboundaryFeatures
     };
 })();
