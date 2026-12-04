@@ -214,22 +214,26 @@ window.CollectibleManager = (function() {
     }
 
     function normalizeScheduledEvent(row) {
+        const rawDow = row.dayofweek ?? row.day_of_week ?? row.dayOfWeek;
+        const rawDom = row.dayofmonth ?? row.day_of_month ?? row.dayOfMonth;
+
         return {
             id: row.id,
             name: row.name || row.title || 'Scheduled Bristol Event',
             lat: Number(row.lat),
             lng: Number(row.lng),
-            resourceType: row.resource_type || row.resourceType || row.item_key || 'metal',
-            schedule: row.schedule,
-            dayOfWeek: row.day_of_week ?? row.dayOfWeek,
-            dayOfMonth: row.day_of_month ?? row.dayOfMonth,
-            startTime: row.start_time || row.startTime || '08:00',
-            endTime: row.end_time || row.endTime || '10:00',
-            scheduleLabel: row.schedule_label || row.scheduleLabel || '',
-            areaName: row.area_name || row.areaName || '',
+            resourceType: String(row.resourcetype || row.resource_type || row.resourceType || 'metal').toLowerCase(),
+            schedule: String(row.schedule || '').toLowerCase(),
+            dayOfWeek: rawDow !== null && rawDow !== undefined && rawDow !== '' ? Number(rawDow) : null,
+            dayOfMonth: rawDom !== null && rawDom !== undefined && rawDom !== '' ? Number(rawDom) : null,
+            startTime: String(row.starttime || row.start_time || row.startTime || '08:00').slice(0, 5),
+            endTime: String(row.endtime || row.end_time || row.endTime || '10:00').slice(0, 5),
+            scheduleLabel: row.schedulelabel || row.schedule_label || row.scheduleLabel || '',
+            areaName: row.areaname || row.area_name || row.areaName || '',
             description: row.description || ''
         };
     }
+
 
     async function loadScheduledCollectibles(forceRefresh = false) {
         try {
@@ -252,7 +256,7 @@ window.CollectibleManager = (function() {
         if (currentMinutes < (startH * 60 + (startM || 0)) || currentMinutes >= (endH * 60 + (endM || 0))) {
             return false;
         }
-        if (event.schedule === "weekly") return now.getDay() === Number(event.dayOfWeek);
+        if (event.schedule === "weekly") return now.getDay() === Number(event.dayofweek);
         if (event.schedule === "monthly") return now.getDate() === Number(event.dayOfMonth);
         return false;
     }
@@ -292,7 +296,7 @@ window.CollectibleManager = (function() {
 
             SCHEDULED_COLLECTIBLES.forEach(ev => {
                 const matchesDay =
-                    (ev.schedule === 'weekly' && dow === Number(ev.dayOfWeek)) ||
+                    (ev.schedule === 'weekly' && dow === Number(ev.dayofweek)) ||
                     (ev.schedule === 'monthly' && dom === Number(ev.dayOfMonth));
                 if (!matchesDay) return;
 

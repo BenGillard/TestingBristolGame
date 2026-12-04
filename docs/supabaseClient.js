@@ -45,45 +45,44 @@ const GameAPI = {
   },
 
   // Cache scheduled_collectibles table for 15 minutes to reduce load on Supabase
-  async getScheduledCollectibles(forceRefresh = false) {
-    if (!forceRefresh) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || 'null');
-        if (cached && Array.isArray(cached.rows) && (Date.now() - cached.fetchedAt) < 15 * 60 * 1000) {
-          return cached.rows;
+    async getScheduledCollectibles(forceRefresh = false) {
+      if (!forceRefresh) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || 'null');
+          if (cached && Array.isArray(cached.rows) && cached.rows.length > 0 && (Date.now() - cached.fetchedAt) < 15 * 60 * 1000) {
+            return cached.rows;
+          }
+        } catch {}
+      }
+
+      if (!navigator.onLine || typeof sb === 'undefined') {
+        try {
+          return JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || '{}').rows || [];
+        } catch {
+          return [];
         }
-      } catch {}
-    }
+      }
 
-    if (!navigator.onLine || !window.sb) {
-      try {
-        return JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || '{}').rows || [];
-      } catch {
+      const { data, error } = await sb
+        .from('scheduled_collectibles')
+        .select('*')
+        .order('id', { ascending: true });
+
+      if (error) {
+        console.warn('Failed to fetch scheduled_collectibles:', error.message);
         return [];
       }
-    }
 
-    const { data, error } = await sb
-      .from('scheduled_collectibles')
-      .select('*')
-      .order('id', { ascending: true });
-
-    if (error) {
-      console.warn('Failed to fetch scheduled_collectibles:', error.message);
-      try {
-        return JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || '{}').rows || [];
-      } catch {
-        return [];
+      const rows = data || [];
+      if (rows.length > 0) {
+        localStorage.setItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES, JSON.stringify({
+          fetchedAt: Date.now(),
+          rows
+        }));
       }
-    }
+      return rows;
+    },
 
-    const rows = data || [];
-    localStorage.setItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES, JSON.stringify({
-      fetchedAt: Date.now(),
-      rows
-    }));
-    return rows;
-  },
 
 
   // ==========================================================================
