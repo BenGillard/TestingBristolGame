@@ -234,19 +234,27 @@ window.CollectibleManager = (function() {
         };
     }
 
-
     async function loadScheduledCollectibles(forceRefresh = false) {
         try {
-            if (!window.GameAPI || typeof window.GameAPI.getScheduledCollectibles !== 'function') {
-                return;
+            let rows = [];
+            if (window.GameAPI && typeof window.GameAPI.getScheduledCollectibles === 'function') {
+                rows = await window.GameAPI.getScheduledCollectibles(forceRefresh);
+            } else if (typeof sb !== 'undefined') {
+                const { data, error } = await sb
+                    .from('scheduled_collectibles')
+                    .select('*')
+                    .order('id', { ascending: true });
+                if (error) console.warn('Supabase scheduled_collectibles error:', error.message);
+                rows = data || [];
             }
-            const rows = await window.GameAPI.getScheduledCollectibles(forceRefresh);
+
             SCHEDULED_COLLECTIBLES = (rows || []).map(normalizeScheduledEvent);
             window.dispatchEvent(new Event('osmCollectiblesLoaded'));
         } catch (error) {
             console.error("Failed to load scheduled collectibles from Supabase:", error);
         }
     }
+
 
     function isScheduledEventActive(event, now = new Date()) {
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
@@ -256,10 +264,11 @@ window.CollectibleManager = (function() {
         if (currentMinutes < (startH * 60 + (startM || 0)) || currentMinutes >= (endH * 60 + (endM || 0))) {
             return false;
         }
-        if (event.schedule === "weekly") return now.getDay() === Number(event.dayofweek);
+        if (event.schedule === "weekly") return now.getDay() === Number(event.dayOfWeek);
         if (event.schedule === "monthly") return now.getDate() === Number(event.dayOfMonth);
         return false;
     }
+
 
     function getActiveScheduledNodes() {
         const now = new Date();
@@ -282,8 +291,8 @@ window.CollectibleManager = (function() {
     }
 
     async function getUpcomingScheduledCollectibles(daysAhead = 3) {
-        if (!SCHEDULED_COLLECTIBLES.length) {
-            await loadScheduledCollectibles();
+        if (!Array.isArray(SCHEDULED_COLLECTIBLES) || SCHEDULED_COLLECTIBLES.length === 0) {
+            await loadScheduledCollectibles(true); // forceRefresh = true if still empty
         }
 
         const now = new Date();
@@ -294,9 +303,9 @@ window.CollectibleManager = (function() {
             const dow = targetDate.getDay();
             const dom = targetDate.getDate();
 
-            SCHEDULED_COLLECTIBLES.forEach(ev => {
+            (SCHEDULED_COLLECTIBLES || []).forEach(ev => {
                 const matchesDay =
-                    (ev.schedule === 'weekly' && dow === Number(ev.dayofweek)) ||
+                    (ev.schedule === 'weekly' && dow === Number(ev.dayOfWeek)) ||
                     (ev.schedule === 'monthly' && dom === Number(ev.dayOfMonth));
                 if (!matchesDay) return;
 
@@ -306,7 +315,6 @@ window.CollectibleManager = (function() {
                 const startsAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), startH, startM || 0);
                 const endsAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), endH, endM || 0);
 
-                // Skip occurrences that have already ended earlier today
                 if (endsAt < now) return;
 
                 upcoming.push({
@@ -320,12 +328,12 @@ window.CollectibleManager = (function() {
                     ends_at: endsAt.toISOString(),
                     description: ev.description || ev.scheduleLabel || ''
                 });
-
             });
         }
 
         return upcoming.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
     }
+
 
     const RECIPES = {
         masonry_block: { label: "Masonry Block", cost: { stone: 2, water: 1 } },

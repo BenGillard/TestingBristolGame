@@ -150,17 +150,17 @@ window.DailiesUI = (function() {
             const row = await window.GameAPI.getTodaySchedule();
             if (!row) return;
 
-            const options = Array.isArray(row.quiz_options) && row.quiz_options.length > 0
-                ? row.quiz_options
+            const options = Array.isArray(row.puzzle_options) && row.puzzle_options.length > 0
+                ? row.puzzle_options
                 : FALLBACK_CONTENT.quiz.options;
-            const answerIndex = typeof row.quiz_answer_index === 'number'
-                ? row.quiz_answer_index
+            const answerIndex = typeof row.puzzle_answer_index === 'number'
+                ? row.puzzle_answer_index
                 : 0;
 
             todayContent = {
                 ...FALLBACK_CONTENT,
                 quiz: {
-                    question: row.quiz_question,
+                    question: row.puzzle_question,
                     options,
                     answerIndex,
                     reward: { type: "stone", amount: 1 }
@@ -222,7 +222,7 @@ window.DailiesUI = (function() {
         const quizOptions = todayContent.quiz.options || [];
         const correctIdx = Number(todayContent.quiz.answerIndex);
         const correctLabel = quizOptions[correctIdx] || "Solved";
-        const activequizSelection = state.quizAttempted ? state.quizSelectedIndex : pendingquizChoice;
+        const activequizSelection = state.quizAttempted ? state.quizSelectedIndex : pendingQuizChoice;
 
         const activePollSelection = state.pollVote || pendingPollChoice;
 
@@ -298,13 +298,13 @@ window.DailiesUI = (function() {
                         }).join('')}
                     </div>
                     <button class="daily-btn" id="btn-daily-quiz"
-                            ${(state.quizAttempted || pendingquizChoice === null) ? 'disabled' : ''}>
+                            ${(state.quizAttempted || pendingQuizChoice === null) ? 'disabled' : ''}>
                         ${state.quizAttempted
                             ? (state.quizSolved
                                 ? `Correct! (${state.quizRewardText || 'Reward Claimed'})`
                                 : `Incorrect — Answer: ${correctLabel}`)
-                            : pendingquizChoice !== null
-                                ? `Submit Answer: "${quizOptions[pendingquizChoice]}"`
+                            : pendingQuizChoice !== null
+                                ? `Submit Answer: "${quizOptions[pendingQuizChoice]}"`
                                 : 'Select an answer to submit'}
                     </button>
                 </div>
@@ -361,22 +361,22 @@ window.DailiesUI = (function() {
         document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 if (state.quizAttempted) return;
-                pendingquizChoice = Number(btn.dataset.index);
+                pendingQuizChoice = Number(btn.dataset.index);
                 render();
             });
         });
 
         // quiz answer submission (only awards collectible if correct)
         const quizBtn = document.getElementById('btn-daily-quiz');
-        if (quizBtn && !state.quizAttempted && pendingquizChoice !== null) {
+        if (quizBtn && !state.quizAttempted && pendingQuizChoice !== null) {
             quizBtn.addEventListener('click', () => {
-                const chosenIdx = pendingquizChoice;
+                const chosenIdx = pendingQuizChoice;
                 const isCorrect = chosenIdx === Number(todayContent.quiz.answerIndex);
 
                 state.quizAttempted = true;
                 state.quizSelectedIndex = chosenIdx;
                 state.quizSolved = isCorrect;
-                pendingquizChoice = null;
+                pendingQuizChoice = null;
 
                 if (isCorrect) {
                     state.quizRewardText = awardPlayer(rollRandomGen1Reward(1));
