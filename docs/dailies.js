@@ -206,7 +206,7 @@ window.DailiesUI = (function() {
                     <div style="font-size: 36px; margin-bottom: 10px;">📅</div>
                     <h3 style="color: #ffb703; margin-bottom: 8px;">Resident Dailies</h3>
                     <p style="margin-bottom: 16px; line-height: 1.45;">
-                        You are currently exploring as a <strong>Visitor</strong>. Link a Bristol postcode (BS1–BS49) to unlock daily check-in streaks, Bristol trivia puzzles, community polls, and daily challenges.
+                        You are currently exploring as a <strong>Visitor</strong>. Link a Bristol postcode (BS1–BS49) to unlock daily check-in streaks, Bristol quiz questions, community polls, and daily challenges.
                     </p>
                     <button type="button" id="dailies-upgrade-btn" class="modal-primary-btn" style="max-width: 240px;">
                         Set Up Resident Account
@@ -269,10 +269,10 @@ window.DailiesUI = (function() {
                     </button>
                 </div>
 
-                <!-- 2. Daily Puzzle -->
+                <!-- 2. Daily Quiz -->
                 <div class="daily-card ${state.puzzleAttempted ? 'completed' : ''}">
                     <div class="daily-card-top">
-                        <span class="daily-badge">🧩 Daily Puzzle</span>
+                        <span class="daily-badge">🧩 Daily Quiz</span>
                         <span class="daily-reward">+1 🎲 Gen 1</span>
                     </div>
                     <p class="daily-desc">${todayContent.puzzle.question}</p>
