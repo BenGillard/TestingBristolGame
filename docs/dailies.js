@@ -182,11 +182,42 @@ window.DailiesUI = (function() {
         }
     }
 
+    function isResidentPlayer() {
+    try {
+        const raw = localStorage.getItem('bristol_player_profile_v1');
+        if (!raw) return false;
+        const profile = JSON.parse(raw);
+        return Boolean(profile.isResident) && profile.outcode && profile.outcode !== 'Visitor';
+    } catch {
+        return false;
+    }
+    }
+
     function render() {
         // Re-check midnight rollover every time the tab opens
         state = loadState();
         const container = document.getElementById('dailies-content');
         if (!container) return;
+
+        // If user is a Visitor, show upgrade prompt matching LeaderboardUI
+        if (!isResidentPlayer()) {
+            container.innerHTML = `
+                <div class="placeholder-card" style="text-align: center; padding: 28px 18px;">
+                    <div style="font-size: 36px; margin-bottom: 10px;">📅</div>
+                    <h3 style="color: #ffb703; margin-bottom: 8px;">Resident Dailies</h3>
+                    <p style="margin-bottom: 16px; line-height: 1.45;">
+                        You are currently exploring as a <strong>Visitor</strong>. Link a Bristol postcode (BS1–BS49) to unlock daily check-in streaks, Bristol trivia puzzles, community polls, and daily challenges.
+                    </p>
+                    <button type="button" id="dailies-upgrade-btn" class="modal-primary-btn" style="max-width: 240px;">
+                        Set Up Resident Account
+                    </button>
+                </div>
+            `;
+            document.getElementById('dailies-upgrade-btn')?.addEventListener('click', () => {
+                if (window.OverlaysUI) window.OverlaysUI.openProfileModal();
+            });
+            return;
+        }
 
         const puzzleOptions = todayContent.puzzle.options || [];
         const correctIdx = Number(todayContent.puzzle.answerIndex);
@@ -280,12 +311,14 @@ window.DailiesUI = (function() {
 
                 ${pollCardHtml}
 
-                <!-- 4. Daily Advert (No Reward Button) -->
+                <!-- 4. Daily Sponsor (No Reward Button) -->
                 <div class="daily-card">
                     <div class="daily-card-top">
                         <span class="daily-badge">📣 Daily Sponsor</span>
                     </div>
-                    <p class="daily-desc"><strong>${todayContent.advert.sponsor}:</strong> ${todayContent.advert.headline}</p>
+                    <p class="daily-desc" style="color: #94a3b8; margin-bottom: 0;">
+                        Local Bristol partner perks and community spotlights are coming soon.
+                    </p>
                 </div>
 
                 <!-- 5. Daily Challenge -->

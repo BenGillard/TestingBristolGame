@@ -273,9 +273,8 @@ if (!window.InventoryUI) {
 
     // --------------------------------------------------
 
-    // Initialize map without hardcoded bounds; bs_postcodes.geojson sets bounds dynamically
+    // Initialise map without hardcoded bounds; bs_postcodes.geojson sets bounds dynamically
     const map = L.map('map', {
-        zoom: 14,
         minZoom: 10,
         maxZoom: 19,
         maxBoundsViscosity: 1.0,
@@ -284,14 +283,16 @@ if (!window.InventoryUI) {
 
     if (window.TabRouter) window.TabRouter.registerMap(map);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
+    });
 
     // Create a dedicated non-interactive pane for postcode borders below collectibles
     map.createPane('postcodePane');
     map.getPane('postcodePane').style.zIndex = 350;
     map.getPane('postcodePane').style.pointerEvents = 'none';
+
+    const postcodeLabelsLayer = L.layerGroup();
 
     // Load BS Postcode District Boundaries (BS1 - BS49) as the single source of truth
     let bsPostcodeFeatures = [];
@@ -327,8 +328,6 @@ if (!window.InventoryUI) {
         return false;
     }
 
-    const postcodeLabelsLayer = L.layerGroup().addTo(map);
-
     Promise.all([
         fetch('assets/bs_postcodes.geojson').then(res => {
             if (!res.ok) throw new Error('Postcode GeoJSON not found');
@@ -345,7 +344,7 @@ if (!window.InventoryUI) {
                 CM.setBoundaryFeatures(bsPostcodeFeatures);
             }
 
-            // 1. Subtle inner district dividers & postcode labels
+            // 1. Build layers first (without .addTo(map) yet)
             const postcodeLayer = L.geoJSON(postcodeGeoJson, {
                 pane: 'postcodePane',
                 interactive: false,
@@ -365,15 +364,14 @@ if (!window.InventoryUI) {
                             icon: L.divIcon({
                                 className: 'postcode-label',
                                 html: `<span>${code}</span>`,
-                                iconSize:[40, 16],
+                                iconSize:[40,16],
                                 iconAnchor: [20, 8]
                             })
                         }).addTo(postcodeLabelsLayer);
                     }
                 }
-            }).addTo(map);
+            });
 
-            // 2. Thick outer perimeter + gentle interior shading from static outer boundary
             const outerBoundaryLayer = L.geoJSON(outerBoundaryGeoJson, {
                 pane: 'postcodePane',
                 interactive: false,
@@ -384,13 +382,21 @@ if (!window.InventoryUI) {
                     fillColor: '#00b4d8',
                     fillOpacity: 0.08
                 }
-            }).addTo(map);
+            });
 
-            // 3. Derive camera framing & panning limits from the outer boundary
+            // 2. Set map center & zoom from the GeoJSON bounds FIRST
             const geoBounds = outerBoundaryLayer.getBounds();
+            map.fitBounds(geoBounds);
             map.setMaxBounds(geoBounds.pad(0.05));
-            if (!latestPos) {
-                map.fitBounds(geoBounds);
+
+            // 3. Now that center & zoom are set, attach tile and overlay layers
+            tileLayer.addTo(map);
+            postcodeLayer.addTo(map);
+            outerBoundaryLayer.addTo(map);
+            postcodeLabelsLayer.addTo(map);
+
+            if (latestPos) {
+                map.setView(latestPos, 17);
             }
         })
         .catch(err => console.warn('Postcode overlay skipped:', err));
@@ -416,6 +422,7 @@ if (!window.InventoryUI) {
     }
 
     function renderAllNodes() {
+        if (!map._loaded) return; // Wait until map.fitBounds() initialises map center/zoom
         collectiblesLayer.clearLayers();
         CM.ensureDailySpawns();
         if (refreshDisplay) {
