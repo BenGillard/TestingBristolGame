@@ -30,7 +30,8 @@ const GameAPI = {
     SCHEDULE: 'bristol_game_daily_schedule',
     INVENTORY: 'bristol_game_inventory',
     QUEUE: 'bristol_offline_actions_v1', // Unified chronological queue
-    VOTED_DATE: 'bristol_game_poll_voted_date'
+    VOTED_DATE: 'bristol_game_poll_voted_date',
+    SCHEDULED_COLLECTIBLES: 'bristol_game_scheduled_collectibles_v1'
   },
 
   // Helper: Get current Bristol/UK date string (YYYY-MM-DD)
@@ -42,6 +43,48 @@ const GameAPI = {
       day: '2-digit'
     }).format(new Date());
   },
+
+  // Cache scheduled_collectibles table for 15 minutes to reduce load on Supabase
+  async getScheduledCollectibles(forceRefresh = false) {
+    if (!forceRefresh) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || 'null');
+        if (cached && Array.isArray(cached.rows) && (Date.now() - cached.fetchedAt) < 15 * 60 * 1000) {
+          return cached.rows;
+        }
+      } catch {}
+    }
+
+    if (!navigator.onLine || !window.sb) {
+      try {
+        return JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || '{}').rows || [];
+      } catch {
+        return [];
+      }
+    }
+
+    const { data, error } = await sb
+      .from('scheduled_collectibles')
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (error) {
+      console.warn('Failed to fetch scheduled_collectibles:', error.message);
+      try {
+        return JSON.parse(localStorage.getItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES) || '{}').rows || [];
+      } catch {
+        return [];
+      }
+    }
+
+    const rows = data || [];
+    localStorage.setItem(this.CACHE_KEYS.SCHEDULED_COLLECTIBLES, JSON.stringify({
+      fetchedAt: Date.now(),
+      rows
+    }));
+    return rows;
+  },
+
 
   // ==========================================================================
   // 1. AUTHENTICATION (Visitor-to-Resident Flow)

@@ -1,9 +1,10 @@
-window.BulletinUI = (function() {
+window.BulletinUI = (function () {
     const ITEM_ICONS = {
         stone: '🪨',
         wood: '🪵',
         water: '💧',
         metal: '⚙️',
+        greenery: '🌿',
         paper: '📜',
         clay: '🏺',
         sparks: '✨',
@@ -15,10 +16,17 @@ window.BulletinUI = (function() {
     function formatTimeWindow(startsAt, endsAt) {
         const start = new Date(startsAt);
         const end = new Date(endsAt);
-        const dayPart = start.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        const sameDay = start.toDateString() === end.toDateString();
+
+        const startDay = start.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
         const startTime = start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
         const endTime = end.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        return `${dayPart} · ${startTime}–${endTime}`;
+
+        if (sameDay) {
+            return `${startDay} · ${startTime}–${endTime}`;
+        }
+        const endDay = end.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        return `${startDay} ${startTime} – ${endDay} ${endTime}`;
     }
 
     function escapeHtml(str) {
@@ -76,36 +84,57 @@ window.BulletinUI = (function() {
         `;
     }
 
-    function renderUpcomingDrops(collectibles) {
+    function renderScheduledCollectibles(collectibles) {
         if (!Array.isArray(collectibles) || collectibles.length === 0) {
             return `
                 <div class="placeholder-card" style="padding: 16px; margin-top: 14px; text-align: left;">
                     <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #f4a261; margin-bottom: 6px;">
-                        ⏳ Upcoming Timed Collectibles
+                        ⏳ Scheduled Collectibles (Next 3 Days)
                     </div>
                     <div style="font-size: 13px; color: #8d99ae;">
-                        No special timed drops scheduled right now. Check back soon!
+                        No scheduled collectibles appearing in the next 3 days. Check back soon!
                     </div>
                 </div>
             `;
         }
 
+        const now = new Date();
         const itemsHtml = collectibles.map(drop => {
             const icon = ITEM_ICONS[drop.item_key] || '📦';
-            const isLiveNow = new Date(drop.starts_at) <= new Date() && new Date(drop.ends_at) >= new Date();
+            const isLiveNow = new Date(drop.starts_at) <= now && new Date(drop.ends_at) >= now;
+            const hasCoords = Number.isFinite(Number(drop.lat)) && Number.isFinite(Number(drop.lng));
 
             return `
-                <div style="padding: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; margin-top: 10px;">
+                <div
+                    class="scheduled-drop-card"
+                    ${hasCoords ? `data-lat="${drop.lat}" data-lng="${drop.lng}"` : ''}
+                    style="
+                        padding: 12px;
+                        background: rgba(255, 255, 255, 0.04);
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        border-radius: 10px;
+                        margin-top: 10px;
+                        ${hasCoords ? 'cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;' : ''}
+                    "
+                >
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                         <div style="font-size: 14px; font-weight: 700; color: #e0e1dd;">
                             ${icon} ${escapeHtml(drop.title)}
                         </div>
-                        ${isLiveNow
-                            ? '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(74, 214, 109, 0.18); color: #4ad66d;">LIVE</span>'
-                            : ''}
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            ${isLiveNow
+                                ? '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(74, 214, 109, 0.18); color: #4ad66d;">LIVE</span>'
+                                : ''}
+                            ${hasCoords
+                                ? '<span style="font-size: 11px; color: #5bc0be; font-weight: 600;">Map ›</span>'
+                                : ''}
+                        </div>
                     </div>
-                    <div style="font-size: 12px; color: #5bc0be; margin-top: 3px;">
-                        📍 ${escapeHtml(drop.area_name || 'Across Bristol')} · ${formatTimeWindow(drop.starts_at, drop.ends_at)}
+                    <div style="font-size: 12px; color: #5bc0be; margin-top: 4px;">
+                        📍 ${escapeHtml(drop.area_name || 'Across Bristol')}
+                    </div>
+                    <div style="font-size: 12px; color: #f4a261; margin-top: 2px;">
+                        🕒 ${formatTimeWindow(drop.starts_at, drop.ends_at)}
                     </div>
                     ${drop.description
                         ? `<div style="font-size: 12px; color: #a8b2d1; margin-top: 6px; line-height: 1.4;">${escapeHtml(drop.description)}</div>`
@@ -117,12 +146,35 @@ window.BulletinUI = (function() {
         return `
             <div class="placeholder-card" style="padding: 18px; margin-top: 14px; text-align: left;">
                 <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #f4a261;">
-                    ⏳ Upcoming Timed Collectibles
+                    ⏳ Scheduled Collectibles (Next 3 Days)
                 </div>
                 ${itemsHtml}
             </div>
         `;
     }
+
+    function bindScheduledCardClicks(container) {
+        container.querySelectorAll('.scheduled-drop-card[data-lat][data-lng]').forEach(card => {
+            card.addEventListener('click', () => {
+                const lat = Number(card.getAttribute('data-lat'));
+                const lng = Number(card.getAttribute('data-lng'));
+
+                if (window.UserAccountService) {
+                    window.UserAccountService.triggerHaptic(20);
+                }
+                if (window.TabRouter) {
+                    window.TabRouter.switchTo('tab-map');
+                }
+                // Wait a tick for tab-map to become visible & invalidateSize() before centering
+                setTimeout(() => {
+                    if (window.GameMap) {
+                        window.GameMap.focusLocation(lat, lng, 16);
+                    }
+                }, 60);
+            });
+        });
+    }
+
 
     async function render() {
         const container = document.getElementById('bulletin-content');
@@ -134,6 +186,10 @@ window.BulletinUI = (function() {
                 <div style="font-size: 14px; color: #a8b2d1;">Loading Bristol dispatch...</div>
             </div>
         `;
+
+        const scheduledDrops = window.CollectibleManager?.getUpcomingScheduledCollectibles
+            ? await window.CollectibleManager.getUpcomingScheduledCollectibles(3)
+            : [];
 
         try {
             if (!window.GameAPI || typeof window.GameAPI.getTodayBulletin !== 'function') {
@@ -159,9 +215,10 @@ window.BulletinUI = (function() {
                         ${bulletinHtml}
                     </div>
                 </div>
-                ${renderUpcomingDrops(data?.upcoming_collectibles)}
+                ${renderScheduledCollectibles(scheduledDrops)}
                 ${renderPollChart(data?.last_week_poll)}
             `;
+            bindScheduledCardClicks(container);
         } catch (err) {
             console.warn('Bulletin load error:', err);
             container.innerHTML = `
@@ -171,12 +228,15 @@ window.BulletinUI = (function() {
                         Offline Mode
                     </div>
                     <div style="font-size: 13px; color: #8d99ae;">
-                        Reconnect to view today's Bristol dispatch, timed drops, and weekly poll charts.
+                        Reconnect to view today's Bristol dispatch and weekly poll charts.
                     </div>
                 </div>
+                ${renderScheduledCollectibles(scheduledDrops)}
             `;
+            bindScheduledCardClicks(container);
         }
     }
+
 
     return { render };
 })();

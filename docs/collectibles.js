@@ -213,15 +213,34 @@ window.CollectibleManager = (function() {
         }
     }
 
-    async function loadScheduledCollectibles(jsonUrl) {
+    function normalizeScheduledEvent(row) {
+        return {
+            id: row.id,
+            name: row.name || row.title || 'Scheduled Bristol Event',
+            lat: Number(row.lat),
+            lng: Number(row.lng),
+            resourceType: row.resource_type || row.resourceType || row.item_key || 'metal',
+            schedule: row.schedule,
+            dayOfWeek: row.day_of_week ?? row.dayOfWeek,
+            dayOfMonth: row.day_of_month ?? row.dayOfMonth,
+            startTime: row.start_time || row.startTime || '08:00',
+            endTime: row.end_time || row.endTime || '10:00',
+            scheduleLabel: row.schedule_label || row.scheduleLabel || '',
+            areaName: row.area_name || row.areaName || '',
+            description: row.description || ''
+        };
+    }
+
+    async function loadScheduledCollectibles(forceRefresh = false) {
         try {
-            const response = await fetch(jsonUrl);
-            if (!response.ok) return;
-            const data = await response.json();
-            SCHEDULED_COLLECTIBLES = Array.isArray(data.events) ? data.events : [];
+            if (!window.GameAPI || typeof window.GameAPI.getScheduledCollectibles !== 'function') {
+                return;
+            }
+            const rows = await window.GameAPI.getScheduledCollectibles(forceRefresh);
+            SCHEDULED_COLLECTIBLES = (rows || []).map(normalizeScheduledEvent);
             window.dispatchEvent(new Event('osmCollectiblesLoaded'));
         } catch (error) {
-            console.error("Failed to load scheduled collectibles:", error);
+            console.error("Failed to load scheduled collectibles from Supabase:", error);
         }
     }
 
@@ -258,6 +277,52 @@ window.CollectibleManager = (function() {
             .filter(node => !saveData.claimedScheduledKeys.includes(node.id));
     }
 
+    async function getUpcomingScheduledCollectibles(daysAhead = 3) {
+        if (!SCHEDULED_COLLECTIBLES.length) {
+            await loadScheduledCollectibles();
+        }
+
+        const now = new Date();
+        const upcoming = [];
+
+        for (let offset = 0; offset < daysAhead; offset++) {
+            const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+            const dow = targetDate.getDay();
+            const dom = targetDate.getDate();
+
+            SCHEDULED_COLLECTIBLES.forEach(ev => {
+                const matchesDay =
+                    (ev.schedule === 'weekly' && dow === Number(ev.dayOfWeek)) ||
+                    (ev.schedule === 'monthly' && dom === Number(ev.dayOfMonth));
+                if (!matchesDay) return;
+
+                const [startH, startM] = String(ev.startTime || '08:00').split(':').map(Number);
+                const [endH, endM] = String(ev.endTime || '10:00').split(':').map(Number);
+
+                const startsAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), startH, startM || 0);
+                const endsAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), endH, endM || 0);
+
+                // Skip occurrences that have already ended earlier today
+                if (endsAt < now) return;
+
+                upcoming.push({
+                    id: `${ev.id}-${startsAt.toISOString()}`,
+                    title: ev.name,
+                    lat: ev.lat,
+                    lng: ev.lng,
+                    item_key: RESOURCE_STYLES[ev.resourceType] ? ev.resourceType : 'metal',
+                    area_name: ev.areaName || `${ev.lat.toFixed(4)}, ${ev.lng.toFixed(4)}`,
+                    starts_at: startsAt.toISOString(),
+                    ends_at: endsAt.toISOString(),
+                    description: ev.description || ev.scheduleLabel || ''
+                });
+
+            });
+        }
+
+        return upcoming.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+    }
+
     const RECIPES = {
         masonry_block: { label: "Masonry Block", cost: { stone: 2, water: 1 } },
         reinforced_beam: { label: "Reinforced Beam", cost: { wood: 2, metal: 1 } }
@@ -285,7 +350,7 @@ window.CollectibleManager = (function() {
 
     loadLandmarkCollectibles("assets/bs_landmarks.geojson");
     loadOsmCollectibles("assets/bs_greenery.geojson");
-    loadScheduledCollectibles("assets/scheduled_collectibles.json");
+    loadScheduledCollectibles();
 
 
     function persist() {
@@ -304,10 +369,13 @@ window.CollectibleManager = (function() {
         const keys = Object.keys(RESOURCE_STYLES);
         const { latMin, latMax, lngMin, lngMax } = BOUNDARY_BBOX;
 
-        const targetCount = 1200;
-        const minSpacingDeg = 0.0012; // ~110m minimum spacing
+        const targetCount = 1400;
+        const minDistanceMeters = 120; // Circular exclusion radius in meters
+        const latMeters = 111320;
+        const lngMeters = 111320 * Math.cos(((latMin + latMax) / 2) * Math.PI / 180);
+
         let attempts = 0;
-        const maxAttempts = targetCount * 15;
+        const maxAttempts = targetCount * 20;
 
         while (spawns.length < targetCount && attempts < maxAttempts) {
             attempts++;
@@ -317,10 +385,12 @@ window.CollectibleManager = (function() {
 
             if (!isPointInsideBoundary(lat, lng)) continue;
 
-            const tooClose = spawns.some(s =>
-                Math.abs(s.lat - lat) < minSpacingDeg &&
-                Math.abs(s.lng - lng) < minSpacingDeg
-            );
+            // True circular distance check (eliminates axis-aligned box/grid artifacts)
+            const tooClose = spawns.some(s => {
+                const dy = (s.lat - lat) * latMeters;
+                const dx = (s.lng - lng) * lngMeters;
+                return (dx * dx + dy * dy) < (minDistanceMeters * minDistanceMeters);
+            });
             if (tooClose) continue;
 
             const type = keys[Math.floor(Math.random() * keys.length)];
@@ -429,6 +499,7 @@ function claimNode(node) {
         grantResource,
         consumeResources,
         addCraftedItem,
-        setBoundaryFeatures
+        setBoundaryFeatures,
+        getUpcomingScheduledCollectibles
     };
 })();

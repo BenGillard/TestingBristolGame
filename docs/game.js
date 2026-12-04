@@ -281,6 +281,18 @@ if (!window.InventoryUI) {
         zoomControl: false
     });
 
+        window.GameMap = {
+        focusLocation(lat, lng, zoom = 16) {
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            // Pause GPS auto-centering so the map stays on the selected drop
+            if (typeof isAutoFollow !== 'undefined') isAutoFollow = false;
+            const recenterBtn = document.getElementById('recenter-btn');
+            if (recenterBtn) recenterBtn.classList.remove('active');
+
+            map.setView([lat, lng], zoom, { animate: true });
+        }
+    };
+
     if (window.TabRouter) window.TabRouter.registerMap(map);
 
     const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
