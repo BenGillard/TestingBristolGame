@@ -221,20 +221,24 @@ window.BulletinUI = (function () {
             bindScheduledCardClicks(container);
         } catch (err) {
             console.warn('Bulletin load error:', err);
+            const isOffline = !navigator.onLine;
             container.innerHTML = `
-                <div class="placeholder-card" style="text-align: center; padding: 32px 20px;">
-                    <div style="font-size: 36px; margin-bottom: 10px;">📢</div>
+                <div class="placeholder-card" style="text-align: center; padding: 24px 20px;">
+                    <div style="font-size: 32px; margin-bottom: 8px;">${isOffline ? '📡' : '⚠️'}</div>
                     <div style="font-size: 16px; font-weight: 700; color: #e0e1dd; margin-bottom: 6px;">
-                        Offline Mode
+                        ${isOffline ? 'Offline Mode' : 'Dispatch Unavailable'}
                     </div>
                     <div style="font-size: 13px; color: #8d99ae;">
-                        Reconnect to view today's Bristol dispatch and weekly poll charts.
+                        ${isOffline
+                            ? "Reconnect to view today's Bristol dispatch and weekly poll charts."
+                            : escapeHtml(err?.message || 'Could not load dispatch right now.')}
                     </div>
                 </div>
                 ${renderScheduledCollectibles(scheduledDrops)}
             `;
             bindScheduledCardClicks(container);
         }
+
     }
 
 
