@@ -365,7 +365,7 @@ if (!window.InventoryUI) {
                             icon: L.divIcon({
                                 className: 'postcode-label',
                                 html: `<span>${code}</span>`,
-                                iconSize:,
+                                iconSize:[40, 16],
                                 iconAnchor: [20, 8]
                             })
                         }).addTo(postcodeLabelsLayer);
