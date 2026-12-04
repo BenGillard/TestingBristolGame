@@ -273,15 +273,11 @@ if (!window.InventoryUI) {
 
     // --------------------------------------------------
 
-
-        // Full BS Postcode Area Bounds (Clevedon/Weston-super-Mare to Yate/Thornbury & Mendips)
-    const BRISTOL_BOUNDS = L.latLngBounds([51.2700, -3.0600], [51.6750, -2.3700]);
+    // Initialize map without hardcoded bounds; bs_postcodes.geojson sets bounds dynamically
     const map = L.map('map', {
-        center: [51.4565, -2.5510],
         zoom: 14,
         minZoom: 10,
         maxZoom: 19,
-        maxBounds: BRISTOL_BOUNDS,
         maxBoundsViscosity: 1.0,
         zoomControl: false
     });
@@ -297,7 +293,7 @@ if (!window.InventoryUI) {
     map.getPane('postcodePane').style.zIndex = 350;
     map.getPane('postcodePane').style.pointerEvents = 'none';
 
-    // Load BS Postcode District Boundaries (BS1 - BS49)
+    // Load BS Postcode District Boundaries (BS1 - BS49) as the single source of truth
     let bsPostcodeFeatures = [];
 
     function extractRings(geometry) {
@@ -311,7 +307,7 @@ if (!window.InventoryUI) {
     }
 
     function isInsideBristol(latlng) {
-        if (!bsPostcodeFeatures.length) return BRISTOL_BOUNDS.contains(latlng);
+        if (!bsPostcodeFeatures.length) return false;
         const lng = latlng.lng, lat = latlng.lat;
 
         for (const feature of bsPostcodeFeatures) {
@@ -333,26 +329,31 @@ if (!window.InventoryUI) {
 
     const postcodeLabelsLayer = L.layerGroup().addTo(map);
 
-    fetch('assets/bs_postcodes.geojson')
-        .then(res => {
+    Promise.all([
+        fetch('assets/bs_postcodes.geojson').then(res => {
             if (!res.ok) throw new Error('Postcode GeoJSON not found');
             return res.json();
+        }),
+        fetch('assets/bs_outer_boundary.geojson').then(res => {
+            if (!res.ok) throw new Error('Outer boundary GeoJSON not found');
+            return res.json();
         })
-        .then(geojsonData => {
-            bsPostcodeFeatures = geojsonData.features || [];
+    ])
+        .then(([postcodeGeoJson, outerBoundaryGeoJson]) => {
+            bsPostcodeFeatures = postcodeGeoJson.features || [];
             if (CM.setBoundaryFeatures) {
                 CM.setBoundaryFeatures(bsPostcodeFeatures);
             }
 
-            const postcodeLayer = L.geoJSON(geojsonData, {
+            // 1. Subtle inner district dividers & postcode labels
+            const postcodeLayer = L.geoJSON(postcodeGeoJson, {
                 pane: 'postcodePane',
                 interactive: false,
                 style: {
                     color: '#00b4d8',
-                    weight: 1.6,
-                    opacity: 0.4,
-                    fillColor: '#00b4d8',
-                    fillOpacity: 0.03
+                    weight: 1,
+                    opacity: 0.3,
+                    fill: false
                 },
                 onEachFeature: (feature, layer) => {
                     const code = feature.properties?.name || feature.properties?.Name || feature.properties?.postdist;
@@ -364,7 +365,7 @@ if (!window.InventoryUI) {
                             icon: L.divIcon({
                                 className: 'postcode-label',
                                 html: `<span>${code}</span>`,
-                                iconSize:[40,16],
+                                iconSize:,
                                 iconAnchor: [20, 8]
                             })
                         }).addTo(postcodeLabelsLayer);
@@ -372,9 +373,28 @@ if (!window.InventoryUI) {
                 }
             }).addTo(map);
 
-            map.setMaxBounds(postcodeLayer.getBounds().pad(0.05));
+            // 2. Thick outer perimeter + gentle interior shading from static outer boundary
+            const outerBoundaryLayer = L.geoJSON(outerBoundaryGeoJson, {
+                pane: 'postcodePane',
+                interactive: false,
+                style: {
+                    color: '#00b4d8',
+                    weight: 4.5,
+                    opacity: 0.9,
+                    fillColor: '#00b4d8',
+                    fillOpacity: 0.08
+                }
+            }).addTo(map);
+
+            // 3. Derive camera framing & panning limits from the outer boundary
+            const geoBounds = outerBoundaryLayer.getBounds();
+            map.setMaxBounds(geoBounds.pad(0.05));
+            if (!latestPos) {
+                map.fitBounds(geoBounds);
+            }
         })
         .catch(err => console.warn('Postcode overlay skipped:', err));
+
 
     const collectiblesLayer = L.layerGroup().addTo(map);
 

@@ -11,8 +11,9 @@ window.CollectibleManager = (function() {
     const GLOBAL_COLLECTIBLES = [];
     let SCHEDULED_COLLECTIBLES = [];
 
-    // Defining boundary rings for the playable area (e.g., Bristol city limits) to filter personal collectible spawns 
+    // Defining boundary rings for the playable area (e.g., Bristol city limits) to filter personal collectible spawns. Use bs_postcodes.geojson as the single source of truth to remove hardcoded coordinates.
     let BOUNDARY_RINGS = [];
+    let BOUNDARY_BBOX = null; // { latMin, latMax, lngMin, lngMax }
 
     function extractBoundaryRings(geometry) {
         if (!geometry) return [];
@@ -22,6 +23,21 @@ window.CollectibleManager = (function() {
             return geometry.geometries.flatMap(extractBoundaryRings);
         }
         return [];
+    }
+
+    function computeBoundingBox(rings) {
+        let latMin = Infinity, latMax = -Infinity;
+        let lngMin = Infinity, lngMax = -Infinity;
+
+        for (const ring of rings) {
+            for (const [lng, lat] of ring) {
+                if (lat < latMin) latMin = lat;
+                if (lat > latMax) latMax = lat;
+                if (lng < lngMin) lngMin = lng;
+                if (lng > lngMax) lngMax = lng;
+            }
+        }
+        return Number.isFinite(latMin) ? { latMin, latMax, lngMin, lngMax } : null;
     }
 
     function isPointInsideBoundary(lat, lng) {
@@ -42,17 +58,31 @@ window.CollectibleManager = (function() {
 
     function setBoundaryFeatures(features) {
         BOUNDARY_RINGS = (features || []).flatMap(f => extractBoundaryRings(f.geometry));
-        if (BOUNDARY_RINGS.length && Array.isArray(saveData.personalNodes)) {
-            const beforeCount = saveData.personalNodes.length;
-            saveData.personalNodes = saveData.personalNodes.filter(n =>
-                isPointInsideBoundary(n.lat, n.lng)
-            );
-            if (saveData.personalNodes.length !== beforeCount) {
-                persist();
-                window.dispatchEvent(new Event('osmCollectiblesLoaded'));
-            }
+        BOUNDARY_BBOX = computeBoundingBox(BOUNDARY_RINGS);
+
+        if (!BOUNDARY_RINGS.length) return;
+
+        // If today's personal spawns haven't been generated yet (waiting on GeoJSON), generate now
+        const activeCycle = getCurrentMidnightCycleId();
+        if (saveData.personalCycleId !== activeCycle || !Array.isArray(saveData.personalNodes) || saveData.personalNodes.length === 0) {
+            saveData.personalCycleId = activeCycle;
+            saveData.personalNodes = generatePersonalSpawns(activeCycle);
+            persist();
+            window.dispatchEvent(new Event('osmCollectiblesLoaded'));
+            return;
+        }
+
+        // Otherwise prune any legacy nodes that fell outside the boundary
+        const beforeCount = saveData.personalNodes.length;
+        saveData.personalNodes = saveData.personalNodes.filter(n =>
+            isPointInsideBoundary(n.lat, n.lng)
+        );
+        if (saveData.personalNodes.length !== beforeCount) {
+            persist();
+            window.dispatchEvent(new Event('osmCollectiblesLoaded'));
         }
     }
+
 
 
     function applyServerInventory(rows) {
@@ -268,15 +298,14 @@ window.CollectibleManager = (function() {
     }
 
     function generatePersonalSpawns(cycleId) {
+        if (!BOUNDARY_BBOX || !BOUNDARY_RINGS.length) return [];
+
         const spawns = [];
         const keys = Object.keys(RESOURCE_STYLES);
+        const { latMin, latMax, lngMin, lngMax } = BOUNDARY_BBOX;
 
-        const latMin = 51.3000, latMax = 51.6400;
-        const lngMin = -3.0000, lngMax = -2.4100;
-
-        // ~300m average spacing across BS postcodes
         const targetCount = 1200;
-        const minSpacingDeg = 0.0012; // ~110m minimum gap so caches never stack directly on top of each other
+        const minSpacingDeg = 0.0012; // ~110m minimum spacing
         let attempts = 0;
         const maxAttempts = targetCount * 15;
 
@@ -286,10 +315,8 @@ window.CollectibleManager = (function() {
             const lat = Number((latMin + Math.random() * (latMax - latMin)).toFixed(5));
             const lng = Number((lngMin + Math.random() * (lngMax - lngMin)).toFixed(5));
 
-            // 1. Skip if outside BS postcode border
             if (!isPointInsideBoundary(lat, lng)) continue;
 
-            // 2. Prevent caches from overlapping too closely
             const tooClose = spawns.some(s =>
                 Math.abs(s.lat - lat) < minSpacingDeg &&
                 Math.abs(s.lng - lng) < minSpacingDeg
@@ -313,7 +340,10 @@ window.CollectibleManager = (function() {
 
     function ensureDailySpawns() {
         const activeCycle = getCurrentMidnightCycleId();
-        if (saveData.personalCycleId !== activeCycle) {
+        // Wait until bs_postcodes.geojson sets BOUNDARY_BBOX before generating daily spawns
+        if (!BOUNDARY_BBOX) return activeCycle;
+
+        if (saveData.personalCycleId !== activeCycle || !saveData.personalNodes.length) {
             saveData.personalCycleId = activeCycle;
             saveData.personalNodes = generatePersonalSpawns(activeCycle);
             persist();
