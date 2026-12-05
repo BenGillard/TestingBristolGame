@@ -453,23 +453,50 @@ const GameAPI = {
   // 4. LEADERBOARDS
   // ==========================================================================
 
-  // Fetch top 100 individual residents
-  async getIndividualLeaderboard() {
+  // Fetch top 100 individual residents ('weekly' | 'monthly' | 'all_time')
+  async getIndividualLeaderboard(timeframe = 'all_time') {
+    const colMap = {
+      weekly: 'weekly_discovered',
+      monthly: 'monthly_discovered',
+      all_time: 'total_discovered'
+    };
+    const sortCol = colMap[timeframe] || 'total_discovered';
+
     const { data, error } = await sb
       .from('leaderboard_individual')
-      .select('*');
+      .select('username, avatar, avatar_type, outcode, weekly_discovered, monthly_discovered, total_discovered')
+      .gt(sortCol, 0)
+      .order(sortCol, { ascending: false })
+      .limit(100);
+
     if (error) throw error;
-    return data || [];
+    return (data || []).map(row => ({
+      ...row,
+      score: row[sortCol] ?? 0
+    }));
   },
 
-  // Fetch aggregated Bristol BS outcode rankings
-  async getOutcodeLeaderboard() {
+  // Fetch aggregated Bristol BS outcode rankings ('weekly' | 'monthly' | 'all_time')
+  async getOutcodeLeaderboard(timeframe = 'all_time') {
+    const colMap = {
+      weekly: 'weekly_points',
+      monthly: 'monthly_points',
+      all_time: 'total_points'
+    };
+    const sortCol = colMap[timeframe] || 'total_points';
+
     const { data, error } = await sb
       .from('leaderboard_outcodes')
-      .select('*');
+      .select('outcode, active_residents, weekly_points, monthly_points, total_points')
+      .order(sortCol, { ascending: false });
+
     if (error) throw error;
-    return data || [];
+    return (data || []).map(row => ({
+      ...row,
+      score: row[sortCol] ?? 0
+    }));
   },
+
 
   // ==========================================================================
   // 5. FEEDBACK & ERROR REPORTING

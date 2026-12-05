@@ -83,8 +83,6 @@ window.CollectibleManager = (function() {
         }
     }
 
-
-
     function applyServerInventory(rows) {
         if (!Array.isArray(rows)) return;
 
@@ -111,8 +109,6 @@ window.CollectibleManager = (function() {
         persist();
         window.dispatchEvent(new Event('inventorySynced'));
     }
-
-
 
     async function syncFromServer() {
         if (!window.GameAPI || !navigator.onLine) return;
@@ -374,51 +370,73 @@ window.CollectibleManager = (function() {
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}-0000`;
     }
 
+    // Generate a deterministic pseudo-random number generator based on a string seed. More efficient than Math.random() for generating many collectibles in a tight loop.
     function generatePersonalSpawns(cycleId) {
-        if (!BOUNDARY_BBOX || !BOUNDARY_RINGS.length) return [];
+        const seed = hashStringToSeed("bristol-personal-" + cycleId);
+        const rng = mulberry32(seed);
 
-        const spawns = [];
-        const keys = Object.keys(RESOURCE_STYLES);
-        const { latMin, latMax, lngMin, lngMax } = BOUNDARY_BBOX;
+        // Greater Bristol bounding box (Avonmouth to Keynsham, Cribbs to Airport)
+        const latMin = 51.3900, latMax = 51.5250;
+        const lngMin = -2.7100, lngMax = -2.4800;
 
-        const targetCount = 1400;
-        const minDistanceMeters = 120; // Circular exclusion radius in meters
+        // 1. Tune density here (collection radius in game.js is 30m)
+        const targetCount = 4500;
+        const minDistanceMeters = 75;
+
         const latMeters = 111320;
         const lngMeters = 111320 * Math.cos(((latMin + latMax) / 2) * Math.PI / 180);
 
+        // Spatial hash grid sized to minDistanceMeters for O(1) neighbor checks
+        const cellDegLat = minDistanceMeters / latMeters;
+        const cellDegLng = minDistanceMeters / lngMeters;
+        const grid = new Map();
+
+        const spawns = [];
         let attempts = 0;
-        const maxAttempts = targetCount * 20;
+        const maxAttempts = targetCount * 25;
 
         while (spawns.length < targetCount && attempts < maxAttempts) {
             attempts++;
+            const lat = latMin + rng() * (latMax - latMin);
+            const lng = lngMin + rng() * (lngMax - lngMin);
 
-            const lat = Number((latMin + Math.random() * (latMax - latMin)).toFixed(5));
-            const lng = Number((lngMin + Math.random() * (lngMax - lngMin)).toFixed(5));
+            const gx = Math.floor((lng - lngMin) / cellDegLng);
+            const gy = Math.floor((lat - latMin) / cellDegLat);
 
-            if (!isPointInsideBoundary(lat, lng)) continue;
+            let tooClose = false;
+            for (let dx = -1; dx <= 1 && !tooClose; dx++) {
+                for (let dy = -1; dy <= 1 && !tooClose; dy++) {
+                    const bucket = grid.get(`${gx + dx},${gy + dy}`);
+                    if (!bucket) continue;
+                    for (let i = 0; i < bucket.length; i++) {
+                        const s = bucket[i];
+                        const dLat = (s.lat - lat) * latMeters;
+                        const dLng = (s.lng - lng) * lngMeters;
+                        if ((dLat * dLat + dLng * dLng) < (minDistanceMeters * minDistanceMeters)) {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+                }
+            }
 
-            // True circular distance check (eliminates axis-aligned box/grid artifacts)
-            const tooClose = spawns.some(s => {
-                const dy = (s.lat - lat) * latMeters;
-                const dx = (s.lng - lng) * lngMeters;
-                return (dx * dx + dy * dy) < (minDistanceMeters * minDistanceMeters);
-            });
-            if (tooClose) continue;
+            if (!tooClose) {
+                const node = {
+                    id: `pers_${cycleId}_${spawns.length}`,
+                    lat: Number(lat.toFixed(6)),
+                    lng: Number(lng.toFixed(6))
+                };
+                spawns.push(node);
 
-            const type = keys[Math.floor(Math.random() * keys.length)];
-            spawns.push({
-                id: `personal-${cycleId}-${spawns.length}`,
-                name: `Mystery Resource Deposit`,
-                lat: lat,
-                lng: lng,
-                type: type,
-                tier: "personal",
-                claimed: false
-            });
+                const key = `${gx},${gy}`;
+                if (!grid.has(key)) grid.set(key, []);
+                grid.get(key).push(node);
+            }
         }
 
         return spawns;
     }
+
 
     function ensureDailySpawns() {
         const activeCycle = getCurrentMidnightCycleId();

@@ -1,9 +1,16 @@
 window.LeaderboardUI = (function() {
-    let activeSubTab = "postcodes"; // "postcodes" | "players"
+    let activeSubTab = "postcodes";   // "postcodes" | "players"
+    let activeTimeframe = "weekly";   // "weekly" | "monthly" | "all_time"
+
+    const TIMEFRAME_LABELS = {
+        weekly: "This Week",
+        monthly: "This Month",
+        all_time: "All Time"
+    };
 
     const BS_AREA_NAMES = {
-        BS1: "City Centre / Harbourside",
-        BS2: "Kingsdown / St Pauls",
+        BS1: "City Centre / Harbourside / Redcliffe",
+        BS2: "Kingsdown / St Pauls / St Philips",
         BS3: "Bedminster / Southville",
         BS4: "Brislington / Knowle",
         BS5: "Easton / St George",
@@ -16,7 +23,29 @@ window.LeaderboardUI = (function() {
         BS13: "Bedminster Down / Hartcliffe",
         BS14: "Hengrove / Stockwood",
         BS15: "Kingswood / Hanham",
-        BS16: "Fishponds / Downend / Frenchay"
+        BS16: "Fishponds / Downend / Frenchay",
+        BS20: "Portishead / Pill",
+        BS21: "Clevedon",
+        BS22: "Worle",
+        BS23: "Weston-super-Mare",
+        BS24: "Lympsham",
+        BS25: "Winscombe",
+        BS26: "Axbridge",
+        BS27: "Cheddar",
+        BS28: "Wedmore",
+        BS29: "Banwell",
+        BS30: "Bitton / Longwell Green",
+        BS31: "Keynsham",
+        BS32: "Almondsbury",
+        BS34: "Patchway / Filton / Cribbs Causeway",
+        BS35: "Thornbury / Severn Beach",
+        BS36: "Winterbourne",
+        BS37: "Yate / Chipping Sodbury",
+        BS39: "Paulton",
+        BS40: "Chew Vale / Blagdon",
+        BS41: "Long Ashton / Dundry",
+        BS48: "Backwell / Nailsea",
+        BS49: "Congresbury"
     };
 
     function escapeHtml(str) {
@@ -52,13 +81,13 @@ window.LeaderboardUI = (function() {
             console.warn("Using default profile for leaderboard:", err.message);
         }
 
-        const userOutcode = profile.outcode || "BS5";
+        const userOutcode = profile.outcode;
 
         if (window.GameAPI && navigator.onLine) {
             try {
                 const [rawOutcodes, rawPlayers] = await Promise.all([
-                    window.GameAPI.getOutcodeLeaderboard(),
-                    window.GameAPI.getIndividualLeaderboard()
+                    window.GameAPI.getOutcodeLeaderboard(timeframe),
+                    window.GameAPI.getIndividualLeaderboard(timeframe)
                 ]);
 
                 const postcodes = rawOutcodes.map((row, idx) => ({
@@ -66,7 +95,7 @@ window.LeaderboardUI = (function() {
                     code: row.outcode,
                     name: BS_AREA_NAMES[row.outcode] || "Bristol District",
                     players: row.active_residents,
-                    total: row.total_points,
+                    total: row.score ?? row.total_points ?? 0,
                     isUserDistrict: row.outcode === userOutcode
                 }));
 
@@ -76,7 +105,7 @@ window.LeaderboardUI = (function() {
                     avatar: row.avatar || "🧭",
                     avatarType: row.avatar_type || "emoji",
                     postcode: row.outcode || "Visitor",
-                    total: row.total_discovered,
+                    total: row.score ?? row.total_points ?? 0,
                     isCurrentUser: row.username === profile.username
                 }));
 
@@ -89,15 +118,15 @@ window.LeaderboardUI = (function() {
         return { isLiveBackend: false, profile, postcodes: [], players: [] };
     }
 
-
-
     async function render() {
         const container = document.getElementById('leaderboard-content');
         if (!container) return;
 
-        const data = await fetchLeaderboardData();
+        const data = await fetchLeaderboardData(activeTimeframe);
+        const isVisitor = !data.profile.isResident || data.profile.outcode === 'Visitor';
+
         // If user is a Visitor, show upgrade prompt instead of leaderboard
-        if (!data.profile.isResident || data.profile.outcode === 'Visitor') {
+        if (isvisitor) {
             container.innerHTML = `
                 <div class="placeholder-card" style="text-align: center; padding: 28px 18px;">
                     <div style="font-size: 36px; margin-bottom: 10px;">🏆</div>
@@ -149,6 +178,13 @@ window.LeaderboardUI = (function() {
         container.querySelectorAll('.lb-toggle-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 activeSubTab = btn.dataset.lbView;
+                render();
+            });
+        });
+
+        container.querySelectorAll('.lb-time-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTimeframe = btn.dataset.lbTime;
                 render();
             });
         });

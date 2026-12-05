@@ -784,6 +784,45 @@ body.light-ui .postcode-label span {
     color: #0d1b2a;
 }
 
+.lb-timeframe-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: rgba(27, 38, 59, 0.55);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-time-btn {
+    padding: 7px 6px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lb-time-btn.active {
+    background: #ffb703;
+    color: #0d1b2a;
+}
+
+body.light-ui .lb-toggle-bar,
+body.light-ui .lb-timeframe-bar {
+    background: #e2e8f0;
+    border-color: rgba(15, 23, 42, 0.1);
+}
+
+body.light-ui .lb-toggle-btn,
+body.light-ui .lb-time-btn {
+    color: #475569;
+}
+
+
 .lb-preview-banner {
     background: rgba(255, 183, 3, 0.12);
     border: 1px solid rgba(255, 183, 3, 0.35);
