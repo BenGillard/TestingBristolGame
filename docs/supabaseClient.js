@@ -31,7 +31,8 @@ const GameAPI = {
     INVENTORY: 'bristol_game_inventory',
     QUEUE: 'bristol_offline_actions_v1', // Unified chronological queue
     VOTED_DATE: 'bristol_game_poll_voted_date',
-    SCHEDULED_COLLECTIBLES: 'bristol_game_scheduled_collectibles_v1'
+    SCHEDULED_COLLECTIBLES: 'bristol_game_scheduled_collectibles_v1',
+    CATALOG: 'bristol_game_catalog_v1'
   },
 
   // Helper: Get current Bristol/UK date string (YYYY-MM-DD)
@@ -82,6 +83,44 @@ const GameAPI = {
       }
       return rows;
     },
+
+  async getCollectibleCatalog(forceRefresh = false) {
+    if (!forceRefresh) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(this.CACHE_KEYS.CATALOG) || 'null');
+        if (cached && Array.isArray(cached.definitions) && (Date.now() - cached.fetchedAt) < 15 * 60 * 1000) {
+          return cached;
+        }
+      } catch {}
+    }
+
+    if (!navigator.onLine || typeof sb === 'undefined') {
+      try {
+        return JSON.parse(localStorage.getItem(this.CACHE_KEYS.CATALOG) || 'null') || { definitions: [], recipes: [] };
+      } catch {
+        return { definitions: [], recipes: [] };
+      }
+    }
+
+    const [defsRes, recRes] = await Promise.all([
+      sb.from('collectible_definitions').select('*').order('sort_order', { ascending: true }),
+      sb.from('forge_recipes').select('*')
+    ]);
+
+    if (defsRes.error) console.warn('Failed to fetch collectible_definitions:', defsRes.error.message);
+    if (recRes.error) console.warn('Failed to fetch forge_recipes:', recRes.error.message);
+
+    const payload = {
+      fetchedAt: Date.now(),
+      definitions: defsRes.data || [],
+      recipes: recRes.data || []
+    };
+
+    if (payload.definitions.length > 0) {
+      localStorage.setItem(this.CACHE_KEYS.CATALOG, JSON.stringify(payload));
+    }
+    return payload;
+  },
 
 
 
@@ -172,7 +211,10 @@ const GameAPI = {
       (Array.isArray(rawSave.claimedScheduledKeys) ? rawSave.claimedScheduledKeys.length : 0) +
       (Array.isArray(rawSave.personalNodes) ? rawSave.personalNodes.filter(n => n.claimed).length : 0);
 
-    const localTotalDiscovered = Math.max(gen1Total + (gen2Total * 2), claimedNodesCount);
+    const localTotalDiscovered = Math.max(
+      CM && typeof CM.getWeightedTotal === 'function' ? CM.getWeightedTotal() : (gen1Total + gen2Total * 2),
+      claimedNodesCount
+    );
     const itemsPayload = Array.from(itemsMap.values());
 
     // 5. Sync merged items & discovery totals up to Supabase

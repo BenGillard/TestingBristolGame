@@ -1,12 +1,127 @@
 window.CollectibleManager = (function() {
     const STORAGE_KEY = "bristol_game_save_v1";
 
+    // Offline / initial boot fallback catalog (overridden automatically by Supabase collectible_definitions)
+    const FALLBACK_DEFINITIONS = [
+        { item_key: "stone",  name: "Stone",       icon: "🪨", generation: 1, category: "standard", base_value: 1, sort_order: 10 },
+        { item_key: "wood",   name: "Wood",        icon: "🪵", generation: 1, category: "standard", base_value: 1, sort_order: 20 },
+        { item_key: "water",  name: "Water",       icon: "💧", generation: 1, category: "standard", base_value: 1, sort_order: 30 },
+        { item_key: "metal",  name: "Metal",       icon: "⚙️", generation: 1, category: "standard", base_value: 1, sort_order: 40 },
+        { item_key: "paper",  name: "Paper",       icon: "📜", generation: 2, category: "standard", base_value: 2, sort_order: 110 },
+        { item_key: "clay",   name: "Clay",        icon: "🏺", generation: 2, category: "standard", base_value: 2, sort_order: 120 },
+        { item_key: "sparks", name: "Sparks",      icon: "⚡", generation: 2, category: "standard", base_value: 2, sort_order: 130 },
+        { item_key: "timber", name: "Hull Timber", icon: "⛵", generation: 2, category: "standard", base_value: 2, sort_order: 140 },
+        { item_key: "cobble", name: "Cobble",      icon: "🧱", generation: 2, category: "standard", base_value: 2, sort_order: 150 },
+        { item_key: "steam",  name: "Steam",       icon: "💨", generation: 2, category: "standard", base_value: 2, sort_order: 160 }
+    ];
+
+    // Offline / initial boot fallback recipes (overridden automatically by Supabase forge_recipes)
+    const FALLBACK_RECIPES = [
+        { result_item_key: "paper",  ingredient_1_key: "wood",  ingredient_1_qty: 1, ingredient_2_key: "water", ingredient_2_qty: 1 },
+        { result_item_key: "clay",   ingredient_1_key: "stone", ingredient_1_qty: 1, ingredient_2_key: "water", ingredient_2_qty: 1 },
+        { result_item_key: "sparks", ingredient_1_key: "stone", ingredient_1_qty: 1, ingredient_2_key: "metal", ingredient_2_qty: 1 },
+        { result_item_key: "timber", ingredient_1_key: "wood",  ingredient_1_qty: 1, ingredient_2_key: "metal", ingredient_2_qty: 1 },
+        { result_item_key: "cobble", ingredient_1_key: "stone", ingredient_1_qty: 1, ingredient_2_key: "wood",  ingredient_2_qty: 1 },
+        { result_item_key: "steam",  ingredient_1_key: "water", ingredient_1_qty: 1, ingredient_2_key: "metal", ingredient_2_qty: 1 }
+    ];
+
+    const GEN1_COLORS = {
+        stone: "#94a3b8",
+        wood:  "#d97706",
+        water: "#38bdf8",
+        metal: "#e2e8f0"
+    };
+
+    let CATALOG_DEFS = [...FALLBACK_DEFINITIONS];
+    let CATALOG_RECIPES = [...FALLBACK_RECIPES];
+
+    // Kept for backward compatibility with map marker rendering in game.js
     const RESOURCE_STYLES = {
         stone: { label: "Stone", icon: "🪨", color: "#94a3b8" },
         wood:  { label: "Wood",  icon: "🪵", color: "#d97706" },
         water: { label: "Water", icon: "💧", color: "#38bdf8" },
         metal: { label: "Metal", icon: "⚙️", color: "#e2e8f0" }
     };
+
+    // Keep RESOURCE_STYLES in sync if Gen 1 names/icons are updated in Supabase
+    function rebuildStyleMap() {
+        CATALOG_DEFS.filter(d => d.generation === 1).forEach(def => {
+            RESOURCE_STYLES[def.item_key] = {
+                label: def.name,
+                icon: def.icon,
+                color: GEN1_COLORS[def.item_key] || "#94a3b8"
+            };
+        });
+    }
+
+    // Fetch master item definitions and forge recipes from Supabase (with offline cache fallback)
+    async function loadCatalog(forceRefresh = false) {
+        try {
+            let payload = null;
+            if (window.GameAPI && typeof window.GameAPI.getCollectibleCatalog === 'function') {
+                payload = await window.GameAPI.getCollectibleCatalog(forceRefresh);
+            } else if (typeof sb !== 'undefined') {
+                const [dRes, rRes] = await Promise.all([
+                    sb.from('collectible_definitions').select('*').order('sort_order', { ascending: true }),
+                    sb.from('forge_recipes').select('*')
+                ]);
+                payload = { definitions: dRes.data || [], recipes: rRes.data || [] };
+            }
+
+            if (payload?.definitions?.length > 0) {
+                CATALOG_DEFS = payload.definitions;
+                rebuildStyleMap();
+            }
+            if (payload?.recipes?.length > 0) {
+                CATALOG_RECIPES = payload.recipes;
+            }
+            window.dispatchEvent(new Event('catalogLoaded'));
+        } catch (err) {
+            console.warn('Using fallback collectible catalog:', err.message);
+        }
+    }
+
+    // Look up metadata (name, icon, generation, category, base_value) for any item_key
+    function getDefinition(itemKey) {
+        return CATALOG_DEFS.find(d => d.item_key === itemKey)
+            || { item_key: itemKey, name: itemKey, icon: "❓", generation: null, category: "standard", base_value: 1 };
+    }
+
+    // Normalize DB recipe rows into UI-friendly objects for the Discovery Forge
+    function getNormalizedRecipes() {
+        return CATALOG_RECIPES.map(r => {
+            const def = getDefinition(r.result_item_key);
+            const ingredients = [];
+            const costMap = {};
+
+            for (let i = 0; i < (r.ingredient_1_qty || 1); i++) ingredients.push(r.ingredient_1_key);
+            costMap[r.ingredient_1_key] = (costMap[r.ingredient_1_key] || 0) + (r.ingredient_1_qty || 1);
+
+            if (r.ingredient_2_key) {
+                for (let i = 0; i < (r.ingredient_2_qty || 1); i++) ingredients.push(r.ingredient_2_key);
+                costMap[r.ingredient_2_key] = (costMap[r.ingredient_2_key] || 0) + (r.ingredient_2_qty || 1);
+            }
+
+            return {
+                id: r.result_item_key,
+                name: def.name,
+                icon: def.icon,
+                generation: def.generation || 2,
+                ingredients,
+                costMap
+            };
+        });
+    }
+
+    // Return a Set of all item_keys that can be placed into a Forge slot (any ingredient used in any recipe)
+    function getForgeableKeys() {
+        const keys = new Set();
+        CATALOG_RECIPES.forEach(r => {
+            if (r.ingredient_1_key) keys.add(r.ingredient_1_key);
+            if (r.ingredient_2_key) keys.add(r.ingredient_2_key);
+        });
+        return keys;
+    }
 
     const GLOBAL_COLLECTIBLES = [];
     let SCHEDULED_COLLECTIBLES = [];
@@ -83,10 +198,11 @@ window.CollectibleManager = (function() {
         }
     }
 
+    // Apply authoritative Supabase inventory rows to local save (separating Gen 1 from Gen 2+ & Unique)
     function applyServerInventory(rows) {
         if (!Array.isArray(rows)) return;
 
-        const gen1Keys = ['stone', 'wood', 'water', 'metal'];
+        const gen1Keys = CATALOG_DEFS.filter(d => d.generation === 1).map(d => d.item_key);
         gen1Keys.forEach(k => { saveData.inventory[k] = 0; });
         saveData.crafted = {};
         if (!Array.isArray(saveData.discovered)) saveData.discovered = [];
@@ -121,8 +237,7 @@ window.CollectibleManager = (function() {
 
         try {
             const rows = await window.GameAPI.getInventory();
-            const localTotal = Object.values(saveData.inventory || {}).reduce((s, n) => s + (n || 0), 0)
-                            + Object.values(saveData.crafted || {}).reduce((s, n) => s + (n || 0), 0);
+            const localTotal = getWeightedTotal();
 
             if (Array.isArray(rows) && rows.length > 0) {
                 // Cloud has items -> apply authoritative server state
@@ -138,8 +253,6 @@ window.CollectibleManager = (function() {
             console.warn('Inventory sync skipped (offline):', err.message);
         }
     }
-
-
 
     async function loadLandmarkCollectibles(geoJsonUrl) {
         try {
@@ -251,7 +364,6 @@ window.CollectibleManager = (function() {
         }
     }
 
-
     function isScheduledEventActive(event, now = new Date()) {
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
         const [startH, startM] = String(event.startTime || "08:00").split(":").map(Number);
@@ -265,7 +377,6 @@ window.CollectibleManager = (function() {
         return false;
     }
 
-
     function getActiveScheduledNodes() {
         const now = new Date();
         const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -278,7 +389,8 @@ window.CollectibleManager = (function() {
                 name: ev.name,
                 lat: ev.lat,
                 lng: ev.lng,
-                type: RESOURCE_STYLES[ev.resourceType] ? ev.resourceType : "metal",
+                // Allow scheduled events to award either Gen 1 resources OR Unique collectibles
+                type: ev.resourceType || "metal",
                 tier: "global",
                 isScheduled: true,
                 scheduleLabel: ev.scheduleLabel || `Active ${ev.startTime}–${ev.endTime}`
@@ -292,7 +404,6 @@ window.CollectibleManager = (function() {
         } else if (!Array.isArray(SCHEDULED_COLLECTIBLES) || SCHEDULED_COLLECTIBLES.length === 0) {
             await loadScheduledCollectibles(false);
         }
-
 
         const now = new Date();
         const upcoming = [];
@@ -312,6 +423,7 @@ window.CollectibleManager = (function() {
                 const [endH, endM] = String(ev.endTime || '10:00').split(':').map(Number);
 
                 const startsAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), startH, startM || 0);
+
                 const endsAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), endH, endM || 0);
 
                 if (endsAt < now) return;
@@ -321,7 +433,7 @@ window.CollectibleManager = (function() {
                     title: ev.name,
                     lat: ev.lat,
                     lng: ev.lng,
-                    item_key: RESOURCE_STYLES[ev.resourceType] ? ev.resourceType : 'metal',
+                    item_key: ev.resourceType || 'metal',
                     area_name: ev.areaName || `${ev.lat.toFixed(4)}, ${ev.lng.toFixed(4)}`,
                     starts_at: startsAt.toISOString(),
                     ends_at: endsAt.toISOString(),
@@ -332,7 +444,6 @@ window.CollectibleManager = (function() {
 
         return upcoming.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
     }
-
 
     const RECIPES = {
         masonry_block: { label: "Masonry Block", cost: { stone: 2, water: 1 } },
@@ -359,10 +470,10 @@ window.CollectibleManager = (function() {
         };
     }
 
+    loadCatalog();
     loadLandmarkCollectibles("assets/bs_landmarks.geojson");
     loadOsmCollectibles("assets/bs_greenery.geojson");
     loadScheduledCollectibles();
-
 
     function persist() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
@@ -440,7 +551,6 @@ window.CollectibleManager = (function() {
         return spawns;
     }
 
-
     function ensureDailySpawns() {
         const activeCycle = getCurrentMidnightCycleId();
         // Wait until bs_postcodes.geojson sets BOUNDARY_BBOX before generating daily spawns
@@ -463,45 +573,68 @@ window.CollectibleManager = (function() {
         ];
     }
 
-function claimNode(node) {
-    saveData.inventory[node.type] = (saveData.inventory[node.type] || 0) + 1;
-    if (node.isScheduled) {
-        if (!saveData.claimedScheduledKeys) saveData.claimedScheduledKeys = [];
-        saveData.claimedScheduledKeys.push(node.id);
-    } else if (node.tier === "global") {
-        saveData.claimedGlobalIds.push(node.id);
-    } else {
-        const target = saveData.personalNodes.find(n => n.id === node.id);
-        if (target) target.claimed = true;
+    // Supports claiming Gen 1 resources as well as Unique event/landmark collectibles
+    function claimNode(node) {
+        const def = getDefinition(node.type);
+        if (def.generation === 1) {
+            saveData.inventory[node.type] = (saveData.inventory[node.type] || 0) + 1;
+        } else {
+            if (!saveData.crafted) saveData.crafted = {};
+            if (!saveData.discovered) saveData.discovered = [];
+            saveData.crafted[node.type] = (saveData.crafted[node.type] || 0) + 1;
+            if (!saveData.discovered.includes(node.type)) {
+                saveData.discovered.push(node.type);
+            }
+        }
+
+        if (node.isScheduled) {
+            if (!saveData.claimedScheduledKeys) saveData.claimedScheduledKeys = [];
+            saveData.claimedScheduledKeys.push(node.id);
+        } else if (node.tier === "global") {
+            saveData.claimedGlobalIds.push(node.id);
+        } else {
+            const target = saveData.personalNodes.find(n => n.id === node.id);
+            if (target) target.claimed = true;
+        }
+
+        saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
+        persist();
+
+        if (window.GameAPI) {
+            window.GameAPI.claimCollectible(node.type, node.lat, node.lng).catch(err => {
+                console.warn('Cloud claim sync warning:', err.message);
+            });
+        }
+
+        window.dispatchEvent(new Event('gameProgressUpdated'));
+        return { label: def.name, icon: def.icon, color: GEN1_COLORS[node.type] || "#ffb703" };
     }
-    persist();
-
-    if (window.GameAPI) {
-        window.GameAPI.claimCollectible(node.type, node.lat, node.lng).catch(err => {
-            console.warn('Cloud claim sync warning:', err.message);
-        });
-    }
-
-    saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
-    persist();
-    window.dispatchEvent(new Event('gameProgressUpdated'));
-
-    return RESOURCE_STYLES[node.type];
-}
 
     function grantResource(type, amount = 1) {
-        if (!RESOURCE_STYLES[type]) return null;
-        saveData.inventory[type] = (saveData.inventory[type] || 0) + amount;
+        const def = getDefinition(type);
+        if (def.generation === 1) {
+            saveData.inventory[type] = (saveData.inventory[type] || 0) + amount;
+        } else {
+            if (!saveData.crafted) saveData.crafted = {};
+            saveData.crafted[type] = (saveData.crafted[type] || 0) + amount;
+        }
         persist();
-        return RESOURCE_STYLES[type];
+        return { label: def.name, icon: def.icon };
     }
 
+    // Deducts ingredients from either Gen 1 (saveData.inventory) or Gen 2+ (saveData.crafted)
     function consumeResources(costMap) {
+        if (!saveData.crafted) saveData.crafted = {};
         for (const [type, qty] of Object.entries(costMap)) {
-            if ((saveData.inventory[type] || 0) < qty) return false;
+            const avail = (saveData.inventory[type] || 0) + (saveData.crafted[type] || 0);
+            if (avail < qty) return false;
         }
         for (const [type, qty] of Object.entries(costMap)) {
-            saveData.inventory[type] -= qty;
+            if ((saveData.inventory[type] || 0) >= qty) {
+                saveData.inventory[type] -= qty;
+            } else {
+                saveData.crafted[type] -= qty;
+            }
         }
         persist();
         return true;
@@ -518,9 +651,28 @@ function claimNode(node) {
         window.dispatchEvent(new Event('gameProgressUpdated'));
     }
 
+    // Unified count helper for any item_key across Gen 1, Gen 2+, and Unique
+    function getItemCount(itemKey) {
+        return (saveData.inventory?.[itemKey] || 0) + (saveData.crafted?.[itemKey] || 0);
+    }
+
+    // Computes total base-collectible value using each definition's base_value (Gen 1 = 1, Gen 2 = 2, Gen 3 = 4, etc.)
+    function getWeightedTotal() {
+        return CATALOG_DEFS.reduce((sum, def) => {
+            return sum + getItemCount(def.item_key) * (Number(def.base_value) || 1);
+        }, 0);
+    }
+
     return {
         styles: RESOURCE_STYLES,
         recipes: RECIPES,
+        loadCatalog,
+        getCatalogDefinitions: () => CATALOG_DEFS,
+        getNormalizedRecipes,
+        getForgeableKeys,
+        getDefinition,
+        getItemCount,
+        getWeightedTotal,
         applyServerInventory,
         syncFromServer,
         getInventory: () => saveData.inventory,
