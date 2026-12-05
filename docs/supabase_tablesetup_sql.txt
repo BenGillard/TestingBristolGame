@@ -250,11 +250,16 @@ create policy "Authenticated users can report usernames"
   with check (auth.uid() = reporter_id);
 
 -- Public Leaderboard and Bulletin View Grants
-grant select on leaderboard_individual to anon, authenticated;
-grant select on leaderboard_outcodes to anon, authenticated;
-grant select on scheduled_collectibles to anon, authenticated;
-grant select on table public.collectible_definitions to anon, authenticated;
-grant select on table public.forge_recipes to anon, authenticated;
+grant select on table leaderboard_individual to anon, authenticated;
+grant select on table leaderboard_outcodes to anon, authenticated;
+grant select on table collectible_definitions to anon, authenticated;
+grant select on table forge_recipes to anon, authenticated;
+grant select on table scheduled_collectibles to anon, authenticated;
+grant select on table bulletin_schedule to anon, authenticated;
+grant select on table daily_schedule to anon, authenticated;
+grant select on table poll_votes to anon, authenticated;
+grant select on table poll_results_archive to anon, authenticated;
+
 
 -- ============================================================================
 -- 5. RPC FUNCTIONS
@@ -355,10 +360,19 @@ declare
   v_dist_meters double precision;
   v_seconds_elapsed double precision;
   v_speed_kmh double precision;
+  v_is_unique boolean := false;
   v_inventory jsonb;
 begin
   if v_user_id is null then
     raise exception 'Not authenticated.';
+  end if;
+
+  select (category = 'unique') into v_is_unique
+  from collectible_definitions
+  where item_key = p_item_key;
+
+  if not found then
+    raise exception 'Invalid collectible item.';
   end if;
 
   -- Clamp claimed_at so it cannot be in the future or older than 24 hours
@@ -405,10 +419,11 @@ begin
     last_lng = excluded.last_lng,
     last_claim_at = excluded.last_claim_at;
 
-  insert into inventory (user_id, item_key, quantity)
-  values (v_user_id, p_item_key, 1)
+  insert into inventory (user_id, item_key, quantity, discovered_recipe)
+  values (v_user_id, p_item_key, 1, v_is_unique)
   on conflict (user_id, item_key) do update set
-    quantity = inventory.quantity + 1;
+    quantity = inventory.quantity + 1,
+    discovered_recipe = inventory.discovered_recipe or excluded.discovered_recipe;
 
   update profiles set
     total_discovered = total_discovered + 1,
@@ -513,7 +528,10 @@ values
   ('sparks', 'stone', 1, 'metal', 1),
   ('timber', 'wood',  1, 'metal', 1),
   ('cobble', 'stone', 1, 'wood',  1),
-  ('steam',  'water', 1, 'metal', 1)
+  ('steam',  'water', 1, 'metal', 1),
+  ('blueprint',    'paper',  1, 'sparks', 1),
+  ('brickwork',    'clay',   1, 'cobble', 1),
+  ('steam_engine', 'timber', 1, 'steam',  1)
 on conflict (result_item_key) do update set
   ingredient_1_key = excluded.ingredient_1_key,
   ingredient_1_qty = excluded.ingredient_1_qty,
@@ -548,12 +566,6 @@ on conflict (item_key) do update set
   base_value = excluded.base_value,
   description = excluded.description,
   sort_order = excluded.sort_order;
-
-select coalesce(sum(i.quantity * d.base_value), 0)
-from inventory i
-join collectible_definitions d on d.item_key = i.item_key
-where i.user_id = v_user_id;
-
 
 -- D. UK Midnight Daily Schedule Fetcher (Strips Polls for Under-18s)
 create or replace function get_today_schedule()
@@ -712,9 +724,11 @@ begin
     end loop;
   end if;
 
-  select coalesce(sum(quantity), 0) into v_inv_sum
-  from inventory
-  where user_id = v_user_id;
+  select coalesce(sum(i.quantity * coalesce(d.base_value, 1)), 0)::int
+  into v_inv_sum
+  from inventory i
+  left join collectible_definitions d on d.item_key = i.item_key
+  where i.user_id = v_user_id;
 
   v_final_total := greatest(coalesce(p_total_discovered, 0), v_inv_sum);
 
