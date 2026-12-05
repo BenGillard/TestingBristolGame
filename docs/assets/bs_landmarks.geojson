@@ -133,6 +133,17 @@
         "attribution": "OpenStreetMap / Bristol City Council"
       },
       "geometry": { "type": "Point", "coordinates": [-2.6435, 51.4438] }
+    },
+        {
+      "type": "Feature",
+      "properties": {
+        "id": "xmas-do-2026",
+        "name": "Lads christmas do 2026",
+        "resourceType": "wood",
+        "funFact": "The main cause for wildfires across the world this year has been confirmed to be Mitch's jumper.",
+        "attribution": "Dr Ben"
+      },
+      "geometry": { "type": "Point", "coordinates": [-2.6109, 51.4587] }
     }
   ]
 }
