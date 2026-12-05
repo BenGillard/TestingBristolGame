@@ -70,7 +70,8 @@ window.LeaderboardUI = (function() {
         return gen1Total + gen2Total;
     }
 
-    async function fetchLeaderboardData() {
+    // FIX 1: Accept `timeframe` parameter here
+    async function fetchLeaderboardData(timeframe) {
         let profile = { username: "Bristol Explorer", avatar: "🧭", outcode: "BS5" };
         try {
             if (window.UserAccountService && window.UserAccountService.getProfile) {
@@ -90,7 +91,7 @@ window.LeaderboardUI = (function() {
                     window.GameAPI.getIndividualLeaderboard(timeframe)
                 ]);
 
-                const postcodes = rawOutcodes.map((row, idx) => ({
+                const postcodes = (rawOutcodes || []).map((row, idx) => ({
                     rank: idx + 1,
                     code: row.outcode,
                     name: BS_AREA_NAMES[row.outcode] || "Bristol District",
@@ -99,13 +100,13 @@ window.LeaderboardUI = (function() {
                     isUserDistrict: row.outcode === userOutcode
                 }));
 
-                const players = rawPlayers.map((row, idx) => ({
+                const players = (rawPlayers || []).map((row, idx) => ({
                     rank: idx + 1,
                     username: row.username,
                     avatar: row.avatar || "🧭",
                     avatarType: row.avatar_type || "emoji",
                     postcode: row.outcode || "Visitor",
-                    total: row.score ?? row.total_points ?? 0,
+                    total: row.score ?? row.total_discovered ?? 0,
                     isCurrentUser: row.username === profile.username
                 }));
 
@@ -125,8 +126,8 @@ window.LeaderboardUI = (function() {
         const data = await fetchLeaderboardData(activeTimeframe);
         const isVisitor = !data.profile.isResident || data.profile.outcode === 'Visitor';
 
-        // If user is a Visitor, show upgrade prompt instead of leaderboard
-        if (isvisitor) {
+        // FIX 2: Capital V in `isVisitor`
+        if (isVisitor) {
             container.innerHTML = `
                 <div class="placeholder-card" style="text-align: center; padding: 28px 18px;">
                     <div style="font-size: 36px; margin-bottom: 10px;">🏆</div>
@@ -145,7 +146,6 @@ window.LeaderboardUI = (function() {
             return;
         }
 
-
         container.innerHTML = `
             <div class="lb-wrapper">
                 <!-- Sub-tab Switcher -->
@@ -158,11 +158,19 @@ window.LeaderboardUI = (function() {
                     </button>
                 </div>
 
+                <!-- FIX 3: Timeframe Switcher (Weekly / Monthly / All Time) -->
+                <div class="lb-timeframe-bar">
+                    ${Object.entries(TIMEFRAME_LABELS).map(([key, label]) => `
+                        <button class="lb-time-btn ${activeTimeframe === key ? 'active' : ''}" data-lb-time="${key}">
+                            ${label}
+                        </button>
+                    `).join('')}
+                </div>
+
                 <!-- Offline / Preview Banner -->
                 ${!data.isLiveBackend ? `
                     <div class="lb-preview-banner">
                         Live server sync coming soon — showing preview rankings for <strong>${escapeHtml(data.profile.username)}</strong> (${escapeHtml(data.profile.outcode)}) with your real local tally (${getLocalPlayerTotal()} items).
-                        ${isVisitor && activeSubTab === 'postcodes' ? '<br><em>Tip: Select a BS postcode in your Profile to contribute to a district!</em>' : ''}
                     </div>
                 ` : ''}
 
@@ -223,11 +231,11 @@ window.LeaderboardUI = (function() {
                     <div class="lb-rank">#${row.rank}</div>
                     <div class="lb-info">
                         <div class="lb-primary">${avatarHtml}${escapeHtml(row.username)}${row.isCurrentUser ? ' (You)' : ''}</div>
-                        <div class="lb-secondary">District: ${escapeHtml(row.postcode)}</div>
-                    </div>
-                    <div class="lb-score">
-                        <span class="lb-score-num">${row.total.toLocaleString()}</span>
-                        <span class="lb-score-label">items</span>
+                        District: ${escapeHtml(row.postcode)}
+                        <div class="lb-score">
+                            <span class="lb-score-num">${row.total.toLocaleString()}</span>
+                            <span class="lb-score-label">items</span>
+                        </div>
                     </div>
                 </div>
             `;
