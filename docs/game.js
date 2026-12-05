@@ -236,38 +236,38 @@ if (!window.InventoryUI) {
     updateInventoryUI();
 
     // --- TEMP TEST BUTTON (REMOVE BEFORE PRODUCTION) ---
-    const debugGrantBtn = document.createElement('button');
-    debugGrantBtn.id = 'debug-grant-btn';
-    debugGrantBtn.textContent = '+2 All (Test)';
-    debugGrantBtn.style.cssText = `
-        position: fixed; top: 76px; left: 12px; z-index: 9998;
-        padding: 8px 12px; background: #ffb703; color: #0d1b2a;
-        border: 2px solid #0d1b2a; border-radius: 8px;
-        font-weight: bold; font-size: 12px; cursor: pointer;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-    `;
-    document.body.appendChild(debugGrantBtn);
+    //const debugGrantBtn = document.createElement('button');
+    //debugGrantBtn.id = 'debug-grant-btn';
+    //debugGrantBtn.textContent = '+2 All (Test)';
+    //debugGrantBtn.style.cssText = `
+    //    position: fixed; top: 76px; left: 12px; z-index: 9998;
+    //    padding: 8px 12px; background: #ffb703; color: #0d1b2a;
+   //     border: 2px solid #0d1b2a; border-radius: 8px;
+    //    font-weight: bold; font-size: 12px; cursor: pointer;
+    //    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    //`;
+    //document.body.appendChild(debugGrantBtn);
 
-    debugGrantBtn.addEventListener('click', async () => {
-        ['stone', 'wood', 'water', 'metal'].forEach(type => {
-            CM.grantResource(type, 2);
-        });
-        updateInventoryUI();
-        window.dispatchEvent(new Event('inventorySynced'));
+    //debugGrantBtn.addEventListener('click', async () => {
+    //    ['stone', 'wood', 'water', 'metal'].forEach(type => {
+    //        CM.grantResource(type, 2);
+    //    });
+    //    updateInventoryUI();
+    //    window.dispatchEvent(new Event('inventorySynced'));
 
-        if (statusDisplay) {
-            statusDisplay.textContent = 'TEST: Added +2 Stone, Wood, Water & Metal';
-            statusDisplay.style.color = '#ffb703';
-        }
+    //    if (statusDisplay) {
+    //        statusDisplay.textContent = 'TEST: Added +2 Stone, Wood, Water & Metal';
+     //       statusDisplay.style.color = '#ffb703';
+    //    }
 
-        if (navigator.onLine && window.GameAPI?.syncLocalInventory) {
-            try {
-                await window.GameAPI.syncLocalInventory(CM.getInventory(), 0);
-            } catch (err) {
-                console.warn('Test sync warning:', err);
-            }
-        }
-    });
+    //    if (navigator.onLine && window.GameAPI?.syncLocalInventory) {
+    //        try {
+    //            await window.GameAPI.syncLocalInventory(CM.getInventory(), 0);
+    //        } catch (err) {
+    //            console.warn('Test sync warning:', err);
+    //        }
+    //    }
+    //});
 
     // ---------------------------------------------------
 
