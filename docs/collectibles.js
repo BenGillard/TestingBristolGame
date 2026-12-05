@@ -287,9 +287,12 @@ window.CollectibleManager = (function() {
     }
 
     async function getUpcomingScheduledCollectibles(daysAhead = 3) {
-        if (!Array.isArray(SCHEDULED_COLLECTIBLES) || SCHEDULED_COLLECTIBLES.length === 0) {
-            await loadScheduledCollectibles(true); // forceRefresh = true if still empty
+        if (navigator.onLine) {
+            await loadScheduledCollectibles(true);
+        } else if (!Array.isArray(SCHEDULED_COLLECTIBLES) || SCHEDULED_COLLECTIBLES.length === 0) {
+            await loadScheduledCollectibles(false);
         }
+
 
         const now = new Date();
         const upcoming = [];
