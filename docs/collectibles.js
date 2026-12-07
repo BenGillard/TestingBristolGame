@@ -299,7 +299,7 @@ window.CollectibleManager = (function() {
                     const idHash = String(feature.id || props.name)
                         .split('')
                         .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-                    return (idHash % 10) < 3;
+                    return (idHash % 10) < 9; // Alter this threshold to adjust spawn density (0 being no greenery, 10 being all greenery)
                 })
                 .map(feature => {
                     const props = feature.properties;
@@ -495,7 +495,7 @@ window.CollectibleManager = (function() {
 
         // 1. Tune density here (collection radius in game.js is 30m)
         const targetCount = 4500;
-        const minDistanceMeters = 75;
+        const minDistanceMeters = 40;
 
         const latMeters = 111320;
         const lngMeters = 111320 * Math.cos(((latMin + latMax) / 2) * Math.PI / 180);
