@@ -353,14 +353,14 @@ window.CollectibleManager = (function() {
                     .from('scheduled_collectibles')
                     .select('*')
                     .order('id', { ascending: true });
-                if (error) console.warn('Supabase scheduled_collectibles error:', error.message);
+                if (error) console.warn('Database scheduled_collectibles error:', error.message);
                 rows = data || [];
             }
 
             SCHEDULED_COLLECTIBLES = (rows || []).map(normalizeScheduledEvent);
             window.dispatchEvent(new Event('osmCollectiblesLoaded'));
         } catch (error) {
-            console.error("Failed to load scheduled collectibles from Supabase:", error);
+            console.error("Failed to load scheduled collectibles from database:", error);
         }
     }
 
@@ -494,7 +494,7 @@ window.CollectibleManager = (function() {
         const lngMin = -2.7100, lngMax = -2.4800;
 
         // 1. Tune density here (collection radius in game.js is 30m)
-        const targetCount = 4500;
+        const targetCount = 12000;
         const minDistanceMeters = 40;
 
         const latMeters = 111320;
