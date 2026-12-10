@@ -126,6 +126,124 @@ window.CollectibleManager = (function() {
     const GLOBAL_COLLECTIBLES = [];
     let SCHEDULED_COLLECTIBLES = [];
 
+    let TRAILS = [];
+    let TRAIL_NODES = [];
+
+    async function loadTrails(forceRefresh = false) {
+        try {
+            if (window.GameAPI && typeof window.GameAPI.getTrails === 'function') {
+                const payload = await window.GameAPI.getTrails(forceRefresh);
+                TRAILS = payload.trails || [];
+                TRAIL_NODES = payload.nodes || [];
+                window.dispatchEvent(new Event('osmCollectiblesLoaded'));
+            }
+        } catch (err) {
+            console.warn('Failed to load trails:', err.message);
+        }
+    }
+
+    function getActiveTrails(now = new Date()) {
+        const nowMs = now.getTime();
+        return TRAILS.filter(t => Date.parse(t.starts_at) <= nowMs && Date.parse(t.ends_at) >= nowMs);
+    }
+
+    function getActiveTrailNodes() {
+        if (!saveData.claimedTrailNodeIds) saveData.claimedTrailNodeIds = [];
+        const activeTrails = getActiveTrails();
+        const visibleNodes = [];
+
+        activeTrails.forEach(trail => {
+            const nodesForTrail = TRAIL_NODES
+                .filter(n => n.trail_id === trail.id)
+                .sort((a, b) => a.step_order - b.step_order);
+
+            const unclaimed = nodesForTrail.filter(n => !saveData.claimedTrailNodeIds.includes(n.id));
+            if (unclaimed.length === 0) return;
+
+            // Sequential trails only expose the lowest unclaimed step_order; immediate trails expose all
+            const targetNodes = trail.mode === 'sequential' ? [unclaimed[0]] : unclaimed;
+
+            targetNodes.forEach(n => {
+                visibleNodes.push({
+                    id: n.id,
+                    trailId: trail.id,
+                    name: `${trail.title}: ${n.name}`,
+                    hint: n.hint,
+                    stepOrder: n.step_order,
+                    lat: Number(n.lat),
+                    lng: Number(n.lng),
+                    type: trail.key_item_key,
+                    tier: 'global',
+                    isTrailKey: true,
+                    markerIcon: '🗝️',
+                    markerColor: '#64748b' // Grey circle
+                });
+            });
+        });
+
+        return visibleNodes;
+    }
+
+    function getTrailChestProgress() {
+        const claimedSet = new Set(saveData.claimedTrailNodeIds || []);
+        const openedSet = new Set(saveData.openedTrailChestIds || []);
+
+        return getActiveTrails().map(trail => {
+            const nodes = TRAIL_NODES
+                .filter(n => n.trail_id === trail.id)
+                .sort((a, b) => a.step_order - b.step_order);
+            const foundCount = nodes.filter(n => claimedSet.has(n.id)).length;
+            const nextNode = nodes.find(n => !claimedSet.has(n.id)) || null;
+
+            return {
+                ...trail,
+                totalKeys: nodes.length,
+                foundKeys: foundCount,
+                isComplete: nodes.length > 0 && foundCount >= nodes.length,
+                isOpened: openedSet.has(trail.id),
+                nextHint: nextNode ? nextNode.hint : null,
+                nextLat: nextNode ? Number(nextNode.lat) : null,
+                nextLng: nextNode ? Number(nextNode.lng) : null
+            };
+        });
+    }
+
+        function getCompletedTrailHistory() {
+        const openedSet = new Set(saveData.openedTrailChestIds || []);
+        if (openedSet.size === 0) return [];
+
+        return TRAILS
+            .filter(t => openedSet.has(t.id))
+            .map(trail => {
+                const nodes = TRAIL_NODES.filter(n => n.trail_id === trail.id);
+                return {
+                    ...trail,
+                    totalKeys: nodes.length
+                };
+            });
+    }
+
+
+    function openTrailChest(trailId) {
+        const status = getTrailChestProgress().find(t => t.id === trailId);
+        if (!status || !status.isComplete || status.isOpened) return null;
+
+        if (!saveData.openedTrailChestIds) saveData.openedTrailChestIds = [];
+        saveData.openedTrailChestIds.push(trailId);
+
+        // Consume the trail keys and grant the chest reward
+        saveData.crafted[status.key_item_key] = 0;
+        grantResource(status.reward_item_key, status.reward_qty || 1);
+        if (!saveData.discovered.includes(status.reward_item_key)) {
+            saveData.discovered.push(status.reward_item_key);
+        }
+
+        persist();
+        window.dispatchEvent(new Event('gameProgressUpdated'));
+        return getDefinition(status.reward_item_key);
+    }
+
+
     // Defining boundary rings for the playable area (e.g., Bristol city limits) to filter personal collectible spawns. Use bs_postcodes.geojson as the single source of truth to remove hardcoded coordinates.
     let BOUNDARY_RINGS = [];
     let BOUNDARY_BBOX = null; // { latMin, latMax, lngMin, lngMax }
@@ -466,7 +584,9 @@ window.CollectibleManager = (function() {
             claimedGlobalIds: [],
             claimedScheduledKeys: [],
             personalCycleId: null,
-            personalNodes: []
+            personalNodes: [],
+            claimedTrailNodeIds: [],
+            openedTrailChestIds: []
         };
     }
 
@@ -567,9 +687,20 @@ window.CollectibleManager = (function() {
     function getActiveNodes() {
         ensureDailySpawns();
         return [
-            ...GLOBAL_COLLECTIBLES.filter(n => !saveData.claimedGlobalIds.includes(n.id)),
+            ...GLOBAL_COLLECTIBLES
+                .filter(n => !saveData.claimedGlobalIds.includes(n.id))
+                .map(n => ({
+                    ...n,
+                    markerIcon: n.isLandmark ? '🏛️' : (n.isGreenery ? '🪵' : '❓')
+                })),
             ...getActiveScheduledNodes(),
-            ...saveData.personalNodes.filter(n => !n.claimed)
+            ...getActiveTrailNodes(),
+            ...saveData.personalNodes
+                .filter(n => !n.claimed)
+                .map(n => ({
+                    ...n,
+                    markerIcon: '❓'
+                }))
         ];
     }
 
@@ -595,6 +726,18 @@ window.CollectibleManager = (function() {
         } else {
             const target = saveData.personalNodes.find(n => n.id === node.id);
             if (target) target.claimed = true;
+        }
+
+        if (node.isTrailKey) {
+        if (!saveData.claimedTrailNodeIds) saveData.claimedTrailNodeIds = [];
+        if (!saveData.claimedTrailNodeIds.includes(node.id)) {
+            saveData.claimedTrailNodeIds.push(node.id);
+        }
+        saveData.crafted[node.type] = (saveData.crafted[node.type] || 0) + 1;
+        saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
+        persist();
+        window.dispatchEvent(new Event('gameProgressUpdated'));
+        return { label: node.name, icon: '🗝️', color: '#64748b' };
         }
 
         saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
@@ -685,6 +828,9 @@ window.CollectibleManager = (function() {
         consumeResources,
         addCraftedItem,
         setBoundaryFeatures,
-        getUpcomingScheduledCollectibles
+        getUpcomingScheduledCollectibles,
+        getTrailChestProgress,
+        openTrailChest,
+        getCompletedTrailHistory,
     };
 })();

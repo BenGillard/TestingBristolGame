@@ -108,7 +108,26 @@ window.BadgesUI = (function () {
                 return { current: steps, target: 3 };
             },
             check: (s) => s.isResident && s.discoveredCount >= 3 && s.totalClaimed >= 15
+        },
+
+        // --- Trail Completion Badges ---
+        {
+        id: 'first_trail',
+        icon: '🗝️',
+        title: 'Keymaster of Bristol',
+        desc: 'Collect every key and unlock your first Trail Chest.',
+        progress: (s) => ({ current: Math.min(s.trailsCompleted, 1), target: 1 }),
+        check: (s) => s.trailsCompleted >= 1
+        },
+        {
+        id: 'three_trails',
+        icon: '🏴‍☠️',
+        title: 'Avon Treasure Hunter',
+        desc: 'Complete 3 timed Bristol Trails.',
+        progress: (s) => ({ current: Math.min(s.trailsCompleted, 3), target: 3 }),
+        check: (s) => s.trailsCompleted >= 3
         }
+
     ];
 
     // --- Toast Notification Queue ---
@@ -215,6 +234,7 @@ window.BadgesUI = (function () {
         const profile = JSON.parse(localStorage.getItem('bristol_player_profile_v1') || '{}');
         const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v1') || '{}');
         const discovered = CM ? CM.getDiscovered() : [];
+        const trailsCompleted = Array.isArray(rawSave.openedTrailChestIds) ? rawSave.openedTrailChestIds.length : 0;
 
         const inv = CM ? CM.getInventory() : {};
         const crafted = CM ? CM.getCrafted() : {};
@@ -229,7 +249,8 @@ window.BadgesUI = (function () {
             totalCraftedItems,
             discoveredCount: discovered.length,
             streak: dailies.streak || 0,
-            isResident: Boolean(profile.isResident)
+            isResident: Boolean(profile.isResident),
+            trailsCompleted
         };
     }
 

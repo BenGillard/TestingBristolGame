@@ -416,69 +416,102 @@ if (!window.InventoryUI) {
 
     const collectiblesLayer = L.layerGroup().addTo(map);
 
-    function buildNodePopupHtml(node) {
-        if (node.isGreenery) {
-            return `<b>🌲 Wood Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>`;
-        }
-        if (node.isScheduled) {
-            return `<b>🏃 Timed Event Cache</b><br>${node.name}<br><small>${node.scheduleLabel}</small><br><i>Walk within 25m to claim!</i>`;
-        }
-        if (node.isLandmark) {
-            const factBlock = node.funFact
-                ? `<div class="popup-fun-fact"><strong>Did you know?</strong> ${node.funFact}<br><span class="popup-attr">Source: ${node.attribution || 'OpenStreetMap'}</span></div>`
-                : '';
-            return `<b>❓ Mystery Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>${factBlock}`;
-        }
+function buildNodePopupHtml(node) {
+    if (node.isTrailKey) {
+        const hintLine = node.hint ? `<br><small><i>Clue: "${node.hint}"</i></small>` : '';
+        return `<b>🗝️ Trail Key</b><br>${node.name}${hintLine}<br><i>Walk within 25m to claim!</i>`;
+    }
+    if (node.isGreenery) {
+        return `<b>🪵 Wood Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>`;
+    }
+    if (node.isScheduled) {
+        return `<b>🏃 Timed Event Cache</b><br>${node.name}<br><small>${node.scheduleLabel}</small><br><i>Walk within 25m to claim!</i>`;
+    }
+    if (node.isLandmark) {
+        const factBlock = node.funFact
+            ? `<div class="popup-fun-fact"><strong>Did you know?</strong> ${node.funFact}<br><span class="popup-attr">Source: ${node.attribution || 'OpenStreetMap'}</span></div>`
+            : '';
+        return `<b>🏛️ Landmark Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>${factBlock}`;
+    }
+    const isGlobal = node.tier === "global";
+    return `<b>❓ Mystery Cache</b><br>${isGlobal ? node.name : 'Daily Personal Spawn'}<br><i>Walk within 25m to claim!</i>`;
+}
+
+function renderAllNodes() {
+    if (!map._loaded) return;
+    collectiblesLayer.clearLayers();
+    CM.ensureDailySpawns();
+    if (refreshDisplay) {
+        refreshDisplay.textContent = "Resets Midnight Local";
+    }
+
+    const visibleBounds = map.getBounds().pad(0.2);
+
+    CM.getActiveNodes().forEach(node => {
+        if (!visibleBounds.contains([node.lat, node.lng])) return;
+
+        const currentZoom = map.getZoom();
+        if (node.tier !== "global" && currentZoom < 14) return;
+
         const isGlobal = node.tier === "global";
-        return `<b>❓ Mystery Cache</b><br>${isGlobal ? node.name : 'Daily Personal Spawn'}<br><i>Walk within 25m to claim!</i>`;
-    }
+        let strokeColor = isGlobal ? '#ffb703' : '#00b4d8';
+        let fillColor = isGlobal ? '#ffb703' : '#00b4d8';
+        let fillOpacity = isGlobal ? 0.50 : 0.30;
+        let centerEmoji = '❓'; // Default for personal & standard mystery caches
 
-    function renderAllNodes() {
-        if (!map._loaded) return; // Wait until map.fitBounds() initialises map center/zoom
-        collectiblesLayer.clearLayers();
-        CM.ensureDailySpawns();
-        if (refreshDisplay) {
-            refreshDisplay.textContent = "Resets Midnight Local";
+        if (node.isTrailKey) {
+            strokeColor = '#64748b'; // Grey circle
+            fillColor = '#64748b';
+            fillOpacity = 0.55;
+            centerEmoji = '🗝️';
+        } else if (node.isGreenery) {
+            strokeColor = '#22c55e';
+            fillColor = '#22c55e';
+            fillOpacity = 0.45;
+            centerEmoji = '🪵';
+        } else if (node.isLandmark) {
+            centerEmoji = '🏛️';
+        } else if (node.isScheduled) {
+            strokeColor = '#ec4899';
+            fillColor = '#ec4899';
+            fillOpacity = 0.55;
+            centerEmoji = '🏃';
         }
 
-        // Expand visible screen bounds slightly (20%) so nodes don't pop in abruptly while panning
-        const visibleBounds = map.getBounds().pad(0.2);
+        // 1. Radius circle (interactive for popup)
+        L.circle([node.lat, node.lng], {
+            radius: isGlobal ? GLOBAL_NODE_RADIUS : PERSONAL_NODE_RADIUS,
+            color: strokeColor,
+            fillColor: fillColor,
+            fillOpacity: fillOpacity,
+            dashArray: isGlobal ? null : '4, 4',
+            weight: isGlobal ? 3 : 2
+        })
+        .bindPopup(buildNodePopupHtml(node))
+        .addTo(collectiblesLayer);
 
-        CM.getActiveNodes().forEach(node => {
-            // Skip drawing nodes outside the current screen view for fast mobile performance
-            if (!visibleBounds.contains([node.lat, node.lng])) return;
-
-            // Hide personal spawns when zoomed out so map stays uncluttered
-            const currentZoom = map.getZoom();
-            if (node.tier !== "global" && currentZoom < 14) return;
-
-            const isGlobal = node.tier === "global";
-            let strokeColor = isGlobal ? '#ffb703' : '#00b4d8';
-            let fillColor = isGlobal ? '#ffb703' : '#00b4d8';
-            let fillOpacity = isGlobal ? 0.50 : 0.30;
-
-            if (node.isGreenery) {
-                strokeColor = '#22c55e';
-                fillColor = '#22c55e';
-                fillOpacity = 0.45;
-            } else if (node.isScheduled) {
-                strokeColor = '#ec4899';
-                fillColor = '#ec4899';
-                fillOpacity = 0.55;
-            }
-
-            L.circle([node.lat, node.lng], {
-                radius: isGlobal ? GLOBAL_NODE_RADIUS : PERSONAL_NODE_RADIUS,
-                color: strokeColor,
-                fillColor: fillColor,
-                fillOpacity: fillOpacity,
-                dashArray: isGlobal ? null : '4, 4',
-                weight: isGlobal ? 3 : 2
+        // 2. Centered emoji overlay (non-interactive so clicks pass through to the circle)
+        L.marker([node.lat, node.lng], {
+            interactive: false,
+            icon: L.divIcon({
+                className: '',
+                html: `<div style="
+                    width: 24px;
+                    height: 24px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 15px;
+                    line-height: 1;
+                    text-shadow: 0 1px 3px rgba(0,0,0,0.65);
+                    pointer-events: none;
+                ">${centerEmoji}</div>`,
+                iconSize:[24, 24],
+                iconAnchor: [12, 12]
             })
-            .bindPopup(buildNodePopupHtml(node))
-            .addTo(collectiblesLayer);
-        });
-    }
+        }).addTo(collectiblesLayer);
+    });
+}
 
     // Re-render visible nodes whenever the player finishes panning/zooming OR GeoJSON finishes loading
     map.on('moveend', renderAllNodes);
@@ -520,8 +553,6 @@ if (!window.InventoryUI) {
         renderAllNodes();
     });
 
-
-
     function checkProximity(currentPos) {
         let closest = null;
         let closestEdgeGap = Infinity;
@@ -543,9 +574,16 @@ if (!window.InventoryUI) {
 
         if (closest) {
             nearbyNode = closest;
-            statusDisplay.textContent = `Cache in Reach: ${closest.name}`;
+            statusDisplay.textContent = `Cache in Reach: ${closest.name || 'Mystery Cache'}`;
             statusDisplay.style.color = "#ffb703";
-            claimBtn.textContent = closest.isGreenery ? `Claim Wood Cache` : `Claim Mystery Cache`;
+
+            if (closest.isTrailKey) {
+                claimBtn.textContent = `Claim Trail Key`;
+            } else if (closest.isGreenery) {
+                claimBtn.textContent = `Claim Wood Cache`;
+            } else {
+                claimBtn.textContent = `Claim Mystery Cache`;
+            }
             claimBtn.style.display = "block";
         } else {
             nearbyNode = null;

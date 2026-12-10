@@ -32,7 +32,8 @@ const GameAPI = {
     QUEUE: 'bristol_offline_actions_v1', // Unified chronological queue
     VOTED_DATE: 'bristol_game_poll_voted_date',
     SCHEDULED_COLLECTIBLES: 'bristol_game_scheduled_collectibles_v1',
-    CATALOG: 'bristol_game_catalog_v1'
+    CATALOG: 'bristol_game_catalog_v1',
+    TRAILS: 'bristol_game_trails_v1'
   },
 
   // Helper: Get current Bristol/UK date string (YYYY-MM-DD)
@@ -83,6 +84,42 @@ const GameAPI = {
       }
       return rows;
     },
+
+  async getTrails(forceRefresh = false) {
+  if (!forceRefresh) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(this.CACHE_KEYS.TRAILS) || 'null');
+      if (cached && Array.isArray(cached.trails) && (Date.now() - cached.fetchedAt) < 15 * 60 * 1000) {
+        return cached;
+      }
+    } catch {}
+  }
+
+  if (!navigator.onLine || typeof sb === 'undefined') {
+    try {
+      return JSON.parse(localStorage.getItem(this.CACHE_KEYS.TRAILS) || 'null') || { trails: [], nodes: [] };
+    } catch {
+      return { trails: [], nodes: [] };
+    }
+  }
+
+  const [trailsRes, nodesRes] = await Promise.all([
+    sb.from('trails').select('*').order('ends_at', { ascending: true }),
+    sb.from('trail_nodes').select('*').order('step_order', { ascending: true })
+  ]);
+
+  const payload = {
+    fetchedAt: Date.now(),
+    trails: trailsRes.data || [],
+    nodes: nodesRes.data || []
+  };
+
+  if (payload.trails.length > 0) {
+    localStorage.setItem(this.CACHE_KEYS.TRAILS, JSON.stringify(payload));
+  }
+  return payload;
+},
+
 
   async getCollectibleCatalog(forceRefresh = false) {
     if (!forceRefresh) {
