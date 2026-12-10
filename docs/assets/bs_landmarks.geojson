@@ -144,6 +144,17 @@
         "attribution": "Dr Ben"
       },
       "geometry": { "type": "Point", "coordinates": [-2.6109, 51.4587] }
+    },
+            {
+      "type": "Feature",
+      "properties": {
+        "id": "dandm-xmas-do-2026",
+        "name": "Diabetes christmas do 2026",
+        "resourceType": "stone",
+        "funFact": "Merry christmas everyone!",
+        "attribution": "Dr Ben"
+      },
+      "geometry": { "type": "Point", "coordinates": [-2.6109, 51.4587] }
     }
   ]
 }
