@@ -614,7 +614,7 @@ window.CollectibleManager = (function() {
         const lngMin = -2.7100, lngMax = -2.4800;
 
         // 1. Tune density here (collection radius in game.js is 30m)
-        const targetCount = 12000;
+        const targetCount = 22000;
         const minDistanceMeters = 40;
 
         const latMeters = 111320;
