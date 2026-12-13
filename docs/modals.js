@@ -146,6 +146,50 @@ window.OverlaysUI = (function () {
             a: 'Walk until your pulsing yellow range ring overlaps a Gold (Global Landmark) or Cyan (Daily Personal) circle on the map, then tap Claim Mystery Cache.'
         },
         {
+            q: 'What are the different types of caches on the map?',
+            html: `
+                <p class="faq-answer" style="margin-bottom: 8px;">Each map marker uses a distinct colour and icon to show what kind of cache it is:</p>
+                <div class="faq-table-wrap">
+                    <table class="faq-collectibles-table">
+                        <thead>
+                            <tr>
+                                <th>Icon</th>
+                                <th>Cache Type</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="faq-icon">❓</td>
+                                <td><strong>Mystery Cache</strong></td>
+                                <td>Daily personal & global caches across Bristol that grant random 1st-Gen resources (Stone, Wood, Water, or Metal).</td>
+                            </tr>
+                            <tr>
+                                <td class="faq-icon">🏛️</td>
+                                <td><strong>Landmark Cache</strong></td>
+                                <td>Placed at notable Bristol landmarks and points of interest, often accompanied by local trivia.</td>
+                            </tr>
+                            <tr>
+                                <td class="faq-icon">🪵</td>
+                                <td><strong>Wood Cache</strong></td>
+                                <td>Located in parks, green spaces, and nature reserves across Bristol; reliably yields Wood.</td>
+                            </tr>
+                            <tr>
+                                <td class="faq-icon">🗝️</td>
+                                <td><strong>Trail Key</strong></td>
+                                <td>Clue-based caches hidden along local walking trails to unlock special progress.</td>
+                            </tr>
+                            <tr>
+                                <td class="faq-icon">🏃</td>
+                                <td><strong>Timed Event Cache</strong></td>
+                                <td>Limited-time caches tied to scheduled daily or community events.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `
+        },
+        {
             q: 'When do Daily Tasks and Personal Spawns reset?',
             a: 'Both reset automatically at midnight (00:00) local UK time every day.'
         },
@@ -485,30 +529,6 @@ window.OverlaysUI = (function () {
 
                 <label class="setting-row toggle-row">
                     <div>
-                        <div class="setting-name">BS Postcode Borders</div>
-                        <div class="setting-sub">Show district boundaries on the map</div>
-                    </div>
-                    <input type="checkbox" id="toggle-postcodes" class="toggle-switch" ${settings.showPostcodes ? 'checked' : ''} />
-                </label>
-
-                <label class="setting-row toggle-row">
-                    <div>
-                        <div class="setting-name">Show GPS Coordinates</div>
-                        <div class="setting-sub">Display live latitude & longitude readout</div>
-                    </div>
-                    <input type="checkbox" id="toggle-coords" class="toggle-switch" ${settings.showCoords ? 'checked' : ''} />
-                </label>
-
-                <label class="setting-row toggle-row">
-                    <div>
-                        <div class="setting-name">Haptic Vibration</div>
-                        <div class="setting-sub">Vibrate gently when claiming or crafting</div>
-                    </div>
-                    <input type="checkbox" id="toggle-haptics" class="toggle-switch" ${settings.haptics ? 'checked' : ''} />
-                </label>
-
-                <label class="setting-row toggle-row">
-                    <div>
                         <div class="setting-name">Keep Screen Awake</div>
                         <div class="setting-sub">Prevent screen timeout while walking</div>
                     </div>
@@ -520,7 +540,7 @@ window.OverlaysUI = (function () {
                     ${FAQ_ITEMS.map(item => `
                         <details class="faq-item">
                             <summary class="faq-question">${item.q}</summary>
-                            <p class="faq-answer">${item.a}</p>
+                            ${item.html ? item.html : `<p class="faq-answer">${item.a}</p>`}
                         </details>
                     `).join('')}
                 </div>

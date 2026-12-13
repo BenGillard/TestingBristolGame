@@ -788,6 +788,65 @@ body.light-ui .gen-tag.gen-unique {
     pointer-events: none;
 }
 
+.faq-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 6px 0 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.faq-collectibles-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    text-align: left;
+    background: rgba(13, 27, 42, 0.55);
+}
+
+.faq-collectibles-table th {
+    background: rgba(0, 180, 216, 0.16);
+    color: #00b4d8;
+    font-weight: 600;
+    padding: 7px 9px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.faq-collectibles-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    vertical-align: top;
+    line-height: 1.4;
+}
+
+.faq-collectibles-table tr:last-child td {
+    border-bottom: none;
+}
+
+.faq-collectibles-table .faq-icon {
+    font-size: 17px;
+    text-align: center;
+    width: 34px;
+}
+
+body.light-ui .faq-table-wrap {
+    border-color: rgba(13, 27, 42, 0.15);
+}
+
+body.light-ui .faq-collectibles-table {
+    background: rgba(255, 255, 255, 0.85);
+    color: #0d1b2a;
+}
+
+body.light-ui .faq-collectibles-table th {
+    background: rgba(0, 119, 182, 0.1);
+    color: #0077b6;
+    border-bottom-color: rgba(13, 27, 42, 0.15);
+}
+
+body.light-ui .faq-collectibles-table td {
+    border-bottom-color: rgba(13, 27, 42, 0.08);
+}
 
 
 /* Leaderboard Styles */
