@@ -1,7 +1,6 @@
 const statusDisplay = document.getElementById('gps-status');
 const coordDisplay = document.getElementById('gps-coords');
 const refreshDisplay = document.getElementById('refresh-status');
-const startBtn = document.getElementById('start-btn');
 const claimBtn = document.getElementById('claim-btn');
 const recentreBtn = document.getElementById('recentre-btn');
 
@@ -159,51 +158,12 @@ function showClaimReveal(style) {
 }
 
     // In game.js, stop before Auth Session if window.sb failed to initialize:
-window.addEventListener('load', async () => {
-    if (!window.GameAPI) {
+    window.addEventListener('DOMContentLoaded', () => {
 
-        if (window.showDebugError) window.showDebugError('0. Script Load', 'supabaseClient.js did not load');
-    } else if (!window.sb) {
-        if (window.showDebugError) window.showDebugError('1B. Client Null', 'window.sb is still null — check console for 1. Client Init error or clear PWA cache');
-    } else {
-        try {
-            const user = await window.GameAPI.initSession();
-            if (!user) throw new Error('Anonymous sign-in returned no user (check Supabase Auth settings)');
-        } catch (err) {
-            if (window.showDebugError) window.showDebugError('2. Auth Session', err);
-        }
-
-        // Flush any queued offline claims/crafts BEFORE pulling server state
-        try {
-            if (navigator.onLine && window.GameAPI.flushOfflineQueue) {
-                await window.GameAPI.flushOfflineQueue();
-            }
-        } catch (err) {
-            console.warn('Offline queue flush warning:', err);
-        }
-
-        try {
-            if (window.CollectibleManager?.syncFromServer) {
-                await window.CollectibleManager.syncFromServer();
-            }
-        } catch (err) {
-            if (window.showDebugError) window.showDebugError('3. Inventory Sync', err);
-        }
-
-        try {
-            if (window.DailiesUI?.loadScheduledContent) {
-                await window.DailiesUI.loadScheduledContent();
-                window.DailiesUI.render();
-            }
-        } catch (err) {
-            if (window.showDebugError) window.showDebugError('4. Daily Schedule', err);
-        }
-    }
-
-// Also check if InventoryUI loaded properly
-if (!window.InventoryUI) {
+    // Also check if InventoryUI loaded properly
+    if (!window.InventoryUI) {
     if (window.showDebugError) window.showDebugError('5. InventoryUI', 'inventory.js crashed (check for syntax error)');
-}
+    }
 
     // 1. Supabase session booted in debugger block above.
 
@@ -268,6 +228,8 @@ if (!window.InventoryUI) {
 
     // Initialise map without hardcoded bounds; bs_postcodes.geojson sets bounds dynamically
     const map = L.map('map', {
+        center: [51.4545, -2.5879],
+        zoom: 13,
         minZoom: 10,
         maxZoom: 19,
         maxBoundsViscosity: 1.0,
@@ -313,7 +275,7 @@ if (!window.InventoryUI) {
     }
 
     function isInsideBristol(latlng) {
-        if (!bsPostcodeFeatures.length) return false;
+        if (!bsPostcodeFeatures.length) return true;
         const lng = latlng.lng, lat = latlng.lat;
 
         for (const feature of bsPostcodeFeatures) {
@@ -395,7 +357,6 @@ if (!window.InventoryUI) {
             map.setMaxBounds(geoBounds.pad(0.05));
 
             // 3. Now that center & zoom are set, attach tile and overlay layers
-            tileLayer.addTo(map);
             postcodeLayer.addTo(map);
             outerBoundaryLayer.addTo(map);
             postcodeLabelsLayer.addTo(map);
@@ -641,84 +602,127 @@ function renderAllNodes() {
         }
     });
 
+function handlePositionFix(pos) {
+    const { latitude, longitude, accuracy } = pos.coords;
+    const currentPos = L.latLng(latitude, longitude);
+    latestPos = currentPos;
 
+    // Save last known fix for instant display on next launch
+    try {
+        localStorage.setItem('bristol_last_gps', JSON.stringify({ lat: latitude, lng: longitude }));
+    } catch {}
 
-    function startGPS() {
-        if (!('geolocation' in navigator)) return;
-        statusDisplay.textContent = "Requesting GPS...";
-        statusDisplay.style.color = "#ffb703";
+    if (coordDisplay) coordDisplay.textContent = `Lat: ${latitude.toFixed(5)} | Lon: ${longitude.toFixed(5)} (±${Math.round(accuracy)}m)`;
+    if (recentreBtn) recentreBtn.style.display = "flex";
 
-        navigator.geolocation.watchPosition(
-            (pos) => {
-                const { latitude, longitude, accuracy } = pos.coords;
-                const currentPos = L.latLng(latitude, longitude);
-                latestPos = currentPos;
+    const isValid = validateMovement(currentPos, pos.timestamp, pos.coords);
 
-                if (coordDisplay) coordDisplay.textContent =`Lat: ${latitude.toFixed(5)} | Lon: ${longitude.toFixed(5)} (±${Math.round(accuracy)}m)`;
-                startBtn.style.display = "none";
-                if (recentreBtn) recentreBtn.style.display = "flex";
+    if (!playerMarker) {
+        accuracyCircle = L.circle(currentPos, {
+            radius: accuracy,
+            color: '#64748b',
+            fillColor: '#64748b',
+            fillOpacity: 0.08,
+            weight: 1,
+            dashArray: '3, 3'
+        }).addTo(map);
 
-                const isValid = validateMovement(currentPos, pos.timestamp, pos.coords);
+        claimRangeCircle = L.circle(currentPos, {
+            radius: PLAYER_PULSE_RADIUS,
+            color: '#ffb703',
+            fillColor: '#ffb703',
+            fillOpacity: 0.15,
+            weight: 2,
+            className: 'claim-range-pulse'
+        }).addTo(map);
 
-                if (!playerMarker) {
-                    accuracyCircle = L.circle(currentPos, {
-                        radius: accuracy,
-                        color: '#64748b',
-                        fillColor: '#64748b',
-                        fillOpacity: 0.08,
-                        weight: 1,
-                        dashArray: '3, 3'
-                    }).addTo(map);
+        playerMarker = L.marker(currentPos, {
+            icon: createPlayerDivIcon(),
+            interactive: false,
+            zIndexOffset: 1000
+        }).addTo(map);
 
-                    claimRangeCircle = L.circle(currentPos, {
-                        radius: PLAYER_PULSE_RADIUS,
-                        color: '#ffb703',
-                        fillColor: '#ffb703',
-                        fillOpacity: 0.15,
-                        weight: 2,
-                        className: 'claim-range-pulse'
-                    }).addTo(map);
-
-                    playerMarker = L.marker(currentPos, {
-                        icon: createPlayerDivIcon(),
-                        interactive: false,
-                        zIndexOffset: 1000
-                    }).addTo(map);
-
-                    map.setView(currentPos, 17);
-                } else {
-                    accuracyCircle.setLatLng(currentPos).setRadius(accuracy);
-                    claimRangeCircle.setLatLng(currentPos);
-                    playerMarker.setLatLng(currentPos);
-                }
-
-                // Fallback to GPS travel direction if compass sensor hasn't fired yet
-                if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
-                    updatePlayerHeading(pos.coords.heading);
-                }
-
-                if (isValid) {
-                    if (!isInsideBristol(currentPos)) {
-                        nearbyNode = null;
-                        claimBtn.style.display = "none";
-                        statusDisplay.textContent = "📍 You are outside Bristol (BS Postcodes). Return to Bristol to find treasures!";
-                        statusDisplay.style.color = "#ffb703";
-                    } else {
-                        checkProximity(currentPos);
-                    }
-                }
-            },
-            (err) => {
-            statusDisplay.style.color = "#e63946";
-            statusDisplay.textContent = `GPS Error (${err.code}): ${err.message}`;
-            },
-            { enableHighAccuracy: true, timeout: 15000,   maximumAge: 10000 }
-        );
+        map.setView(currentPos, 17);
+    } else {
+        accuracyCircle.setLatLng(currentPos).setRadius(accuracy);
+        claimRangeCircle.setLatLng(currentPos);
+        playerMarker.setLatLng(currentPos);
     }
 
-    startBtn.addEventListener('click', () => {
-        requestCompassAccess();
-        startGPS();
-    });
+    if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
+        updatePlayerHeading(pos.coords.heading);
+    }
+
+    if (isValid) {
+        if (!isInsideBristol(currentPos)) {
+            nearbyNode = null;
+            claimBtn.style.display = "none";
+            statusDisplay.textContent = "📍 You are outside Bristol (BS Postcodes). Return to Bristol to find treasures!";
+            statusDisplay.style.color = "#ffb703";
+        } else {
+            checkProximity(currentPos);
+        }
+    }
+}
+
+function startGPS() {
+    if (!('geolocation' in navigator)) return;
+    statusDisplay.textContent = "Locating you in Bristol...";
+    statusDisplay.style.color = "#ffb703";
+
+    // 1. Fast coarse fix (Wi-Fi/Cell) — renders player icon in <0.5s
+    navigator.geolocation.getCurrentPosition(
+        (pos) => handlePositionFix(pos),
+        () => {}, // Ignore coarse errors; watchPosition below will handle it
+        { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 }
+    );
+
+    // 2. Continuous high-accuracy GPS stream for walking & claiming
+    navigator.geolocation.watchPosition(
+        (pos) => handlePositionFix(pos),
+        (err) => {
+            statusDisplay.style.color = "#e63946";
+            statusDisplay.textContent = `GPS Error (${err.code}): ${err.message}`;
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+    );
+}
+
+    startGPS();
+
+    (async function bootCloudSync() {
+        if (!window.GameAPI || !window.sb) return;
+
+        try {
+            const user = await window.GameAPI.initSession();
+            if (!user) throw new Error('Anonymous sign-in returned no user');
+        } catch (err) {
+            if (window.showDebugError) window.showDebugError('2. Auth Session', err);
+        }
+
+        try {
+            if (navigator.onLine && window.GameAPI.flushOfflineQueue) {
+                await window.GameAPI.flushOfflineQueue();
+            }
+        } catch (err) {
+            console.warn('Offline queue flush warning:', err);
+        }
+
+        try {
+            if (CM?.syncFromServer) await CM.syncFromServer();
+        } catch (err) {
+            if (window.showDebugError) window.showDebugError('3. Inventory Sync', err);
+        }
+
+        try {
+            if (window.DailiesUI?.loadScheduledContent) {
+                await window.DailiesUI.loadScheduledContent();
+                window.DailiesUI.render();
+            }
+        } catch (err) {
+            if (window.showDebugError) window.showDebugError('4. Daily Schedule', err);
+        }
+    })();
 
 });
+

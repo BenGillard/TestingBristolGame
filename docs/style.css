@@ -102,10 +102,6 @@ html, body, #map {
     display: none;
 }
 
-#start-btn {
-    background: #00b4d8;
-    color: #0d1b2a;
-}
 
 #claim-btn {
     background: #4ad66d;
@@ -201,7 +197,7 @@ body.light-ui .postcode-label span {
     cursor: pointer;
     width: 100%;
 }
-#start-btn { background: #00b4d8; color: #0d1b2a; }
+
 #claim-btn {
     display: none;
     background: #4ad66d;
