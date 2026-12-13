@@ -1,5 +1,5 @@
 window.CollectibleManager = (function() {
-    const STORAGE_KEY = "bristol_game_save_v1";
+    const STORAGE_KEY = "bristol_game_save_v2";
 
     // Offline / initial boot fallback catalog (overridden automatically by Supabase collectible_definitions)
     const FALLBACK_DEFINITIONS = [
@@ -604,70 +604,92 @@ window.CollectibleManager = (function() {
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}-0000`;
     }
 
-function generatePersonalSpawns(cycleId) {
-    const seed = hashStringToSeed("bristol-personal-" + cycleId);
-    const rng = mulberry32(seed);
-
-    // Build lightweight bounding boxes for each postcode ring once
-    const polygonBoxes = BOUNDARY_RINGS.map(ring => {
-        let latMin = Infinity, latMax = -Infinity, lngMin = Infinity, lngMax = -Infinity;
-        for (const [lng, lat] of ring) {
-            if (lat < latMin) latMin = lat;
-            if (lat > latMax) latMax = lat;
-            if (lng < lngMin) lngMin = lng;
-            if (lng > lngMax) lngMax = lng;
+    function hashStringToSeed(str) {
+        let h = 1779033703 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+            h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+            h = (h << 13) | (h >>> 19);
         }
-        // Weight by bounding-box area so larger districts get proportional spawns
-        const weight = (latMax - latMin) * (lngMax - lngMin);
-        return { ring, latMin, latMax, lngMin, lngMax, weight };
-    });
+        return function() {
+            h = Math.imul(h ^ (h >>> 16), 2246822507);
+            h = Math.imul(h ^ (h >>> 13), 3266489909);
+            return (h ^= h >>> 16) >>> 0;
+        };
+    }
 
-    if (!polygonBoxes.length) return [];
+    function mulberry32(seedFn) {
+        let a = typeof seedFn === 'function' ? seedFn() : seedFn;
+        return function() {
+            let t = (a += 0x6D2B79F5);
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
 
-    // Build cumulative weight table for O(1) weighted polygon selection
-    let totalWeight = 0;
-    const cumulative = polygonBoxes.map(b => (totalWeight += b.weight));
+    function generatePersonalSpawns(cycleId) {
+        const seed = hashStringToSeed("bristol-personal-" + cycleId);
+        const rng = mulberry32(seed);
+        const gen1Types = ["stone", "wood", "water", "metal"];
 
-    const targetCount = 15000; // All 15,000 guaranteed inside BS postcodes
-    const spawns = [];
-    let attempts = 0;
-    const maxAttempts = targetCount * 5;
+        const polygonBoxes = BOUNDARY_RINGS.map(ring => {
+            let latMin = Infinity, latMax = -Infinity, lngMin = Infinity, lngMax = -Infinity;
+            for (const [lng, lat] of ring) {
+                if (lat < latMin) latMin = lat;
+                if (lat > latMax) latMax = lat;
+                if (lng < lngMin) lngMin = lng;
+                if (lng > lngMax) lngMax = lng;
+            }
+            const weight = (latMax - latMin) * (lngMax - lngMin);
+            return { ring, latMin, latMax, lngMin, lngMax, weight };
+        });
 
-    while (spawns.length < targetCount && attempts < maxAttempts) {
-        attempts++;
+        if (!polygonBoxes.length) return [];
 
-        // 1. Pick a postcode district proportional to its size
-        const r = rng() * totalWeight;
-        let idx = cumulative.findIndex(w => w >= r);
-        if (idx === -1) idx = 0;
-        const box = polygonBoxes[idx];
+        let totalWeight = 0;
+        const cumulative = polygonBoxes.map(b => (totalWeight += b.weight));
 
-        // 2. Pick a completely uniform random point inside that postcode's box
-        const lat = box.latMin + rng() * (box.latMax - box.latMin);
-        const lng = box.lngMin + rng() * (box.lngMax - box.lngMin);
+        // Increase or decrease this number to tune spawn density across Bristol
+        const targetCount = 25000;
+        const spawns = [];
+        let attempts = 0;
+        const maxAttempts = targetCount * 5;
 
-        // 3. Point-in-polygon check against ONLY that single ring (super fast)
-        let inside = false;
-        const ring = box.ring;
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-            const xi = ring[i][0], yi = ring[i][1];
-            const xj = ring[j][0], yj = ring[j][1];
-            if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
-                inside = !inside;
+        while (spawns.length < targetCount && attempts < maxAttempts) {
+            attempts++;
+
+            const r = rng() * totalWeight;
+            let idx = cumulative.findIndex(w => w >= r);
+            if (idx === -1) idx = 0;
+            const box = polygonBoxes[idx];
+
+            const lat = box.latMin + rng() * (box.latMax - box.latMin);
+            const lng = box.lngMin + rng() * (box.lngMax - box.lngMin);
+
+            let inside = false;
+            const ring = box.ring;
+            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                const xi = ring[i][0], yi = ring[i][1];
+                const xj = ring[j][0], yj = ring[j][1];
+                if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
+                    inside = !inside;
+                }
+            }
+
+            if (inside) {
+                const resourceType = gen1Types[Math.floor(rng() * gen1Types.length)];
+                spawns.push({
+                    id: `pers_${cycleId}_${spawns.length}`,
+                    lat: Number(lat.toFixed(6)),
+                    lng: Number(lng.toFixed(6)),
+                    type: resourceType,
+                    tier: "personal"
+                });
             }
         }
 
-        if (inside) {
-            spawns.push({
-                id: `pers_${cycleId}_${spawns.length}`,
-                lat: Number(lat.toFixed(6)),
-                lng: Number(lng.toFixed(6))
-            });
-        }
+        return spawns;
     }
-
-    return spawns;
-}
 
 
     function ensureDailySpawns() {
