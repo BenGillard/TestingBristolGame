@@ -379,7 +379,7 @@ function buildNodePopupHtml(node) {
         return `<b>🪵 Wood Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>`;
     }
     if (node.isScheduled) {
-        return `<b>🏃 Timed Event Cache</b><br>${node.name}<br><small>${node.scheduleLabel}</small><br><i>Walk within 25m to claim!</i>`;
+        return `<b>⏰ Timed Event Cache</b><br>${node.name}<br><small>${node.scheduleLabel}</small><br><i>Walk within 25m to claim!</i>`;
     }
     if (node.isLandmark) {
         const factBlock = node.funFact
@@ -429,7 +429,7 @@ function renderAllNodes() {
             strokeColor = '#ec4899';
             fillColor = '#ec4899';
             fillOpacity = 0.55;
-            centerEmoji = '🏃';
+            centerEmoji = '⏰';
         }
 
         // 1. Radius circle (interactive for popup)

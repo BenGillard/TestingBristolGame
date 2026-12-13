@@ -180,9 +180,9 @@ window.OverlaysUI = (function () {
                                 <td>Clue-based caches hidden along local walking trails to unlock special progress.</td>
                             </tr>
                             <tr>
-                                <td class="faq-icon">🏃</td>
-                                <td><strong>Timed Event Cache</strong></td>
-                                <td>Limited-time caches tied to scheduled daily or community events.</td>
+                                <td class="faq-icon">⏰</td>
+                                <td><span class="ring-badge ring-pink">Pink Dashed</span></td>
+                                <td><strong>Timed Event Cache</strong> — Limited-time caches tied to scheduled daily or community events.</td>
                             </tr>
                         </tbody>
                     </table>
