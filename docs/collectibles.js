@@ -604,72 +604,71 @@ window.CollectibleManager = (function() {
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}-0000`;
     }
 
-    // Generate a deterministic pseudo-random number generator based on a string seed. More efficient than Math.random() for generating many collectibles in a tight loop.
-    function generatePersonalSpawns(cycleId) {
-        const seed = hashStringToSeed("bristol-personal-" + cycleId);
-        const rng = mulberry32(seed);
+function generatePersonalSpawns(cycleId) {
+    const seed = hashStringToSeed("bristol-personal-" + cycleId);
+    const rng = mulberry32(seed);
 
-        // Greater Bristol bounding box (Avonmouth to Keynsham, Cribbs to Airport)
-        const latMin = 51.3900, latMax = 51.5250;
-        const lngMin = -2.7100, lngMax = -2.4800;
+    // Build lightweight bounding boxes for each postcode ring once
+    const polygonBoxes = BOUNDARY_RINGS.map(ring => {
+        let latMin = Infinity, latMax = -Infinity, lngMin = Infinity, lngMax = -Infinity;
+        for (const [lng, lat] of ring) {
+            if (lat < latMin) latMin = lat;
+            if (lat > latMax) latMax = lat;
+            if (lng < lngMin) lngMin = lng;
+            if (lng > lngMax) lngMax = lng;
+        }
+        // Weight by bounding-box area so larger districts get proportional spawns
+        const weight = (latMax - latMin) * (lngMax - lngMin);
+        return { ring, latMin, latMax, lngMin, lngMax, weight };
+    });
 
-        // 1. Tune density here (collection radius in game.js is 30m)
-        const targetCount = 22000;
-        const minDistanceMeters = 40;
+    if (!polygonBoxes.length) return [];
 
-        const latMeters = 111320;
-        const lngMeters = 111320 * Math.cos(((latMin + latMax) / 2) * Math.PI / 180);
+    // Build cumulative weight table for O(1) weighted polygon selection
+    let totalWeight = 0;
+    const cumulative = polygonBoxes.map(b => (totalWeight += b.weight));
 
-        // Spatial hash grid sized to minDistanceMeters for O(1) neighbor checks
-        const cellDegLat = minDistanceMeters / latMeters;
-        const cellDegLng = minDistanceMeters / lngMeters;
-        const grid = new Map();
+    const targetCount = 15000; // All 15,000 guaranteed inside BS postcodes
+    const spawns = [];
+    let attempts = 0;
+    const maxAttempts = targetCount * 5;
 
-        const spawns = [];
-        let attempts = 0;
-        const maxAttempts = targetCount * 25;
+    while (spawns.length < targetCount && attempts < maxAttempts) {
+        attempts++;
 
-        while (spawns.length < targetCount && attempts < maxAttempts) {
-            attempts++;
-            const lat = latMin + rng() * (latMax - latMin);
-            const lng = lngMin + rng() * (lngMax - lngMin);
+        // 1. Pick a postcode district proportional to its size
+        const r = rng() * totalWeight;
+        let idx = cumulative.findIndex(w => w >= r);
+        if (idx === -1) idx = 0;
+        const box = polygonBoxes[idx];
 
-            const gx = Math.floor((lng - lngMin) / cellDegLng);
-            const gy = Math.floor((lat - latMin) / cellDegLat);
+        // 2. Pick a completely uniform random point inside that postcode's box
+        const lat = box.latMin + rng() * (box.latMax - box.latMin);
+        const lng = box.lngMin + rng() * (box.lngMax - box.lngMin);
 
-            let tooClose = false;
-            for (let dx = -1; dx <= 1 && !tooClose; dx++) {
-                for (let dy = -1; dy <= 1 && !tooClose; dy++) {
-                    const bucket = grid.get(`${gx + dx},${gy + dy}`);
-                    if (!bucket) continue;
-                    for (let i = 0; i < bucket.length; i++) {
-                        const s = bucket[i];
-                        const dLat = (s.lat - lat) * latMeters;
-                        const dLng = (s.lng - lng) * lngMeters;
-                        if ((dLat * dLat + dLng * dLng) < (minDistanceMeters * minDistanceMeters)) {
-                            tooClose = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (!tooClose) {
-                const node = {
-                    id: `pers_${cycleId}_${spawns.length}`,
-                    lat: Number(lat.toFixed(6)),
-                    lng: Number(lng.toFixed(6))
-                };
-                spawns.push(node);
-
-                const key = `${gx},${gy}`;
-                if (!grid.has(key)) grid.set(key, []);
-                grid.get(key).push(node);
+        // 3. Point-in-polygon check against ONLY that single ring (super fast)
+        let inside = false;
+        const ring = box.ring;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const xi = ring[i][0], yi = ring[i][1];
+            const xj = ring[j][0], yj = ring[j][1];
+            if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
+                inside = !inside;
             }
         }
 
-        return spawns;
+        if (inside) {
+            spawns.push({
+                id: `pers_${cycleId}_${spawns.length}`,
+                lat: Number(lat.toFixed(6)),
+                lng: Number(lng.toFixed(6))
+            });
+        }
     }
+
+    return spawns;
+}
+
 
     function ensureDailySpawns() {
         const activeCycle = getCurrentMidnightCycleId();

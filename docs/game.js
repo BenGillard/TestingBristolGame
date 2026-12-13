@@ -158,17 +158,10 @@ function showClaimReveal(style) {
     }, 2000);
 }
 
-
+    // In game.js, stop before Auth Session if window.sb failed to initialize:
 window.addEventListener('load', async () => {
-    if (typeof L === 'undefined' || !window.CollectibleManager) {
-        statusDisplay.style.color = "#e63946";
-        statusDisplay.textContent = "Missing Leaflet or CollectibleManager script.";
-        return;
-    }
-
-    // In game.js, stop before Auth Session if window.sb failed to initialize:
-    // In game.js, stop before Auth Session if window.sb failed to initialize:
     if (!window.GameAPI) {
+
         if (window.showDebugError) window.showDebugError('0. Script Load', 'supabaseClient.js did not load');
     } else if (!window.sb) {
         if (window.showDebugError) window.showDebugError('1B. Client Null', 'window.sb is still null — check console for 1. Client Init error or clear PWA cache');
@@ -297,7 +290,7 @@ if (!window.InventoryUI) {
 
     const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors'
-    });
+    }).addTo(map);
 
     // Create a dedicated non-interactive pane for postcode borders below collectibles
     map.createPane('postcodePane');
@@ -728,5 +721,4 @@ function renderAllNodes() {
         startGPS();
     });
 
-    startGPS();
 });
