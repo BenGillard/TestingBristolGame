@@ -1,5 +1,12 @@
 window.CollectibleManager = (function() {
     const STORAGE_KEY = "bristol_game_save_v2";
+    const PLAYER_SALT_KEY = "bristol_player_seed_salt";
+
+    // Spatial Grid Constants (~200m x 200m cells at Bristol's latitude ~51.45°N)
+    const CELL_LAT_DEG = 0.0018; // ~200m North-South
+    const CELL_LNG_DEG = 0.0029; // ~200m East-West
+    const SPAWN_CHANCE_PER_CELL = 0.85; // Tune density: 0.85 ≈ ~25,000 spawns across Bristol
+    const MAX_SPAWNS_PER_CELL = 2;
 
     // Offline / initial boot fallback catalog (overridden automatically by Supabase collectible_definitions)
     const FALLBACK_DEFINITIONS = [
@@ -246,7 +253,9 @@ window.CollectibleManager = (function() {
 
     // Defining boundary rings for the playable area (e.g., Bristol city limits) to filter personal collectible spawns. Use bs_postcodes.geojson as the single source of truth to remove hardcoded coordinates.
     let BOUNDARY_RINGS = [];
-    let BOUNDARY_BBOX = null; // { latMin, latMax, lngMin, lngMax }
+    let BOUNDARY_BBOX = null;
+    const cellCache = new Map();
+    let cachedCellCycleId = null;
 
     function extractBoundaryRings(geometry) {
         if (!geometry) return [];
@@ -274,7 +283,14 @@ window.CollectibleManager = (function() {
     }
 
     function isPointInsideBoundary(lat, lng) {
-        if (!BOUNDARY_RINGS.length) return true; // Fallback before GeoJSON finishes loading
+        if (!BOUNDARY_RINGS.length) return false;
+        if (BOUNDARY_BBOX && (
+            lat < BOUNDARY_BBOX.latMin || lat > BOUNDARY_BBOX.latMax ||
+            lng < BOUNDARY_BBOX.lngMin || lng > BOUNDARY_BBOX.lngMax
+        )) {
+            return false;
+        }
+
         for (const ring of BOUNDARY_RINGS) {
             let inside = false;
             for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -292,28 +308,112 @@ window.CollectibleManager = (function() {
     function setBoundaryFeatures(features) {
         BOUNDARY_RINGS = (features || []).flatMap(f => extractBoundaryRings(f.geometry));
         BOUNDARY_BBOX = computeBoundingBox(BOUNDARY_RINGS);
+        cellCache.clear();
+        window.dispatchEvent(new Event('osmCollectiblesLoaded'));
+    }
 
-        if (!BOUNDARY_RINGS.length) return;
+    function getPlayerSeedSalt() {
+        let salt = localStorage.getItem(PLAYER_SALT_KEY);
+        if (!salt) {
+            salt = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            localStorage.setItem(PLAYER_SALT_KEY, salt);
+        }
+        return salt;
+    }
 
-        // If today's personal spawns haven't been generated yet (waiting on GeoJSON), generate now
-        const activeCycle = getCurrentMidnightCycleId();
-        if (saveData.personalCycleId !== activeCycle || !Array.isArray(saveData.personalNodes) || saveData.personalNodes.length === 0) {
-            saveData.personalCycleId = activeCycle;
-            saveData.personalNodes = generatePersonalSpawns(activeCycle);
-            persist();
-            window.dispatchEvent(new Event('osmCollectiblesLoaded'));
-            return;
+    function hashStringToSeed(str) {
+        let h = 1779033703 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+            h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+            h = (h << 13) | (h >>> 19);
+        }
+        return function() {
+            h = Math.imul(h ^ (h >>> 16), 2246822507);
+            h = Math.imul(h ^ (h >>> 13), 3266489909);
+            return (h ^= h >>> 16) >>> 0;
+        };
+    }
+
+    function mulberry32(seedFn) {
+        let a = typeof seedFn === 'function' ? seedFn() : seedFn;
+        return function() {
+            let t = (a += 0x6D2B79F5);
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function getSpawnsForCell(cellX, cellY, cycleId) {
+        if (!BOUNDARY_RINGS.length) return [];
+
+        if (cachedCellCycleId !== cycleId) {
+            cellCache.clear();
+            cachedCellCycleId = cycleId;
         }
 
-        // Otherwise prune any legacy nodes that fell outside the boundary
-        const beforeCount = saveData.personalNodes.length;
-        saveData.personalNodes = saveData.personalNodes.filter(n =>
-            isPointInsideBoundary(n.lat, n.lng)
-        );
-        if (saveData.personalNodes.length !== beforeCount) {
-            persist();
-            window.dispatchEvent(new Event('osmCollectiblesLoaded'));
+        const cacheKey = `${cellX},${cellY}`;
+        if (cellCache.has(cacheKey)) {
+            return cellCache.get(cacheKey);
         }
+
+        const salt = getPlayerSeedSalt();
+        const rng = mulberry32(hashStringToSeed(`bristol-grid-${salt}-${cycleId}-${cellX}-${cellY}`));
+        const gen1Types = ["stone", "wood", "water", "metal"];
+        const cellNodes = [];
+
+        if (rng() < SPAWN_CHANCE_PER_CELL) {
+            const count = 1 + Math.floor(rng() * MAX_SPAWNS_PER_CELL);
+            for (let i = 0; i < count; i++) {
+                const lat = (cellX + rng()) * CELL_LAT_DEG;
+                const lng = (cellY + rng()) * CELL_LNG_DEG;
+                const resourceType = gen1Types[Math.floor(rng() * gen1Types.length)];
+
+                if (isPointInsideBoundary(lat, lng)) {
+                    cellNodes.push({
+                        id: `pers_${cycleId}_${cellX}_${cellY}_${i}`,
+                        lat: Number(lat.toFixed(6)),
+                        lng: Number(lng.toFixed(6)),
+                        type: resourceType,
+                        tier: "personal",
+                        markerIcon: '❓'
+                    });
+                }
+            }
+        }
+
+        if (cellCache.size > 1500) {
+            cellCache.clear();
+        }
+        cellCache.set(cacheKey, cellNodes);
+        return cellNodes;
+    }
+
+    function getPersonalNodesInBounds(bounds, cycleId, claimedSet) {
+        if (!bounds || !BOUNDARY_RINGS.length) return [];
+
+        const minCellX = Math.floor(bounds.latMin / CELL_LAT_DEG);
+        const maxCellX = Math.floor(bounds.latMax / CELL_LAT_DEG);
+        const minCellY = Math.floor(bounds.lngMin / CELL_LNG_DEG);
+        const maxCellY = Math.floor(bounds.lngMax / CELL_LNG_DEG);
+
+        const cellSpan = (maxCellX - minCellX + 1) * (maxCellY - minCellY + 1);
+        if (cellSpan > 400) return [];
+
+        const results = [];
+        for (let cx = minCellX; cx <= maxCellX; cx++) {
+            for (let cy = minCellY; cy <= maxCellY; cy++) {
+                const nodes = getSpawnsForCell(cx, cy, cycleId);
+                for (const node of nodes) {
+                    if (!claimedSet.has(node.id)) {
+                        results.push(node);
+                    }
+                }
+            }
+        }
+        return results;
     }
 
     // Apply authoritative Supabase inventory rows to local save (separating Gen 1 from Gen 2+ & Unique)
@@ -549,10 +649,8 @@ window.CollectibleManager = (function() {
                 upcoming.push({
                     id: `${ev.id}-${startsAt.toISOString()}`,
                     title: ev.name,
-                    lat: ev.lat,
-                    lng: ev.lng,
                     item_key: ev.resourceType || 'metal',
-                    area_name: ev.areaName || `${ev.lat.toFixed(4)}, ${ev.lng.toFixed(4)}`,
+                    area_name: ev.areaName || 'Across Bristol',
                     starts_at: startsAt.toISOString(),
                     ends_at: endsAt.toISOString(),
                     description: ev.description || ev.scheduleLabel || ''
@@ -573,7 +671,16 @@ window.CollectibleManager = (function() {
     function loadSave() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) return JSON.parse(raw);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                // Migrate & purge legacy 25k personalNodes array if upgrading from older save
+                if (Array.isArray(parsed.personalNodes)) {
+                    const legacyClaimed = parsed.personalNodes.filter(n => n.claimed).map(n => n.id);
+                    parsed.claimedPersonalIds = Array.from(new Set([...(parsed.claimedPersonalIds || []), ...legacyClaimed]));
+                    delete parsed.personalNodes;
+                }
+                return parsed;
+            }
         } catch (e) {
             console.warn("Save load failed, resetting.", e);
         }
@@ -584,11 +691,12 @@ window.CollectibleManager = (function() {
             claimedGlobalIds: [],
             claimedScheduledKeys: [],
             personalCycleId: null,
-            personalNodes: [],
+            claimedPersonalIds: [],
             claimedTrailNodeIds: [],
             openedTrailChestIds: []
         };
     }
+
 
     loadCatalog();
     loadLandmarkCollectibles("assets/bs_landmarks.geojson");
@@ -694,19 +802,44 @@ window.CollectibleManager = (function() {
 
     function ensureDailySpawns() {
         const activeCycle = getCurrentMidnightCycleId();
-        // Wait until bs_postcodes.geojson sets BOUNDARY_BBOX before generating daily spawns
-        if (!BOUNDARY_BBOX) return activeCycle;
-
-        if (saveData.personalCycleId !== activeCycle || !saveData.personalNodes.length) {
+        if (saveData.personalCycleId !== activeCycle) {
             saveData.personalCycleId = activeCycle;
-            saveData.personalNodes = generatePersonalSpawns(activeCycle);
+            saveData.claimedPersonalIds = [];
+            cellCache.clear();
             persist();
         }
         return activeCycle;
     }
 
-    function getActiveNodes() {
-        ensureDailySpawns();
+    function getActiveNodes(queryBounds = null) {
+        const activeCycle = ensureDailySpawns();
+        const claimedSet = new Set(saveData.claimedPersonalIds || []);
+        const personalMap = new Map();
+
+        // 1. Gather personal spawns for the requested viewport bounds (when zoomed in)
+        if (queryBounds) {
+            getPersonalNodesInBounds(queryBounds, activeCycle, claimedSet).forEach(n => {
+                personalMap.set(n.id, n);
+            });
+        }
+
+        // 2. Always include a ~250m pocket around the player's last known GPS fix so
+        //    checkProximity() works even if the user pans the map away from themselves
+        try {
+            const lastGps = JSON.parse(localStorage.getItem('bristol_last_gps') || 'null');
+            if (lastGps && Number.isFinite(lastGps.lat) && Number.isFinite(lastGps.lng)) {
+                const gpsBounds = {
+                    latMin: lastGps.lat - 0.0025,
+                    latMax: lastGps.lat + 0.0025,
+                    lngMin: lastGps.lng - 0.0040,
+                    lngMax: lastGps.lng + 0.0040
+                };
+                getPersonalNodesInBounds(gpsBounds, activeCycle, claimedSet).forEach(n => {
+                    personalMap.set(n.id, n);
+                });
+            }
+        } catch {}
+
         return [
             ...GLOBAL_COLLECTIBLES
                 .filter(n => !saveData.claimedGlobalIds.includes(n.id))
@@ -716,16 +849,10 @@ window.CollectibleManager = (function() {
                 })),
             ...getActiveScheduledNodes(),
             ...getActiveTrailNodes(),
-            ...saveData.personalNodes
-                .filter(n => !n.claimed)
-                .map(n => ({
-                    ...n,
-                    markerIcon: '❓'
-                }))
+            ...Array.from(personalMap.values())
         ];
     }
 
-    // Supports claiming Gen 1 resources as well as Unique event/landmark collectibles
     function claimNode(node) {
         const def = getDefinition(node.type);
         if (def.generation === 1) {
@@ -745,20 +872,22 @@ window.CollectibleManager = (function() {
         } else if (node.tier === "global") {
             saveData.claimedGlobalIds.push(node.id);
         } else {
-            const target = saveData.personalNodes.find(n => n.id === node.id);
-            if (target) target.claimed = true;
+            if (!saveData.claimedPersonalIds) saveData.claimedPersonalIds = [];
+            if (!saveData.claimedPersonalIds.includes(node.id)) {
+                saveData.claimedPersonalIds.push(node.id);
+            }
         }
 
         if (node.isTrailKey) {
-        if (!saveData.claimedTrailNodeIds) saveData.claimedTrailNodeIds = [];
-        if (!saveData.claimedTrailNodeIds.includes(node.id)) {
-            saveData.claimedTrailNodeIds.push(node.id);
-        }
-        saveData.crafted[node.type] = (saveData.crafted[node.type] || 0) + 1;
-        saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
-        persist();
-        window.dispatchEvent(new Event('gameProgressUpdated'));
-        return { label: node.name, icon: '🗝️', color: '#64748b' };
+            if (!saveData.claimedTrailNodeIds) saveData.claimedTrailNodeIds = [];
+            if (!saveData.claimedTrailNodeIds.includes(node.id)) {
+                saveData.claimedTrailNodeIds.push(node.id);
+            }
+            saveData.crafted[node.type] = (saveData.crafted[node.type] || 0) + 1;
+            saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
+            persist();
+            window.dispatchEvent(new Event('gameProgressUpdated'));
+            return { label: node.name, icon: '🗝️', color: '#64748b' };
         }
 
         saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
@@ -773,6 +902,7 @@ window.CollectibleManager = (function() {
         window.dispatchEvent(new Event('gameProgressUpdated'));
         return { label: def.name, icon: def.icon, color: GEN1_COLORS[node.type] || "#ffb703" };
     }
+
 
     function grantResource(type, amount = 1) {
         const def = getDefinition(type);

@@ -400,12 +400,19 @@ function renderAllNodes() {
     }
 
     const visibleBounds = map.getBounds().pad(0.2);
+    const currentZoom = map.getZoom();
 
-    CM.getActiveNodes().forEach(node => {
+    const queryBounds = currentZoom >= 14 ? {
+        latMin: visibleBounds.getSouth(),
+        latMax: visibleBounds.getNorth(),
+        lngMin: visibleBounds.getWest(),
+        lngMax: visibleBounds.getEast()
+    } : null;
+
+    CM.getActiveNodes(queryBounds).forEach(node => {
         if (!visibleBounds.contains([node.lat, node.lng])) return;
-
-        const currentZoom = map.getZoom();
         if (node.tier !== "global" && currentZoom < 14) return;
+
 
         const isGlobal = node.tier === "global";
         let strokeColor = isGlobal ? '#ffb703' : '#00b4d8';
