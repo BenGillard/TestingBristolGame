@@ -677,6 +677,51 @@ begin
 end;
 $$;
 
+-- H. Submit Bug Report or Improvement Suggestion
+create or replace function submit_game_feedback(
+  p_message text,
+  p_category text default 'bug',
+  p_app_context jsonb default '{}'::jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_clean_msg text := trim(coalesce(p_message, ''));
+  v_clean_cat text := lower(trim(coalesce(p_category, 'bug')));
+begin
+  if v_user_id is null then
+    raise exception 'Not authenticated.';
+  end if;
+
+  if char_length(v_clean_msg) < 5 or char_length(v_clean_msg) > 1000 then
+    raise exception 'Feedback message must be between 5 and 1000 characters.';
+  end if;
+
+  if v_clean_cat not in ('bug', 'improvement', 'other') then
+    v_clean_cat := 'other';
+  end if;
+
+  -- Simple rate limit: max 1 submission per 30 seconds per user
+  if exists (
+    select 1 from game_feedback
+    where user_id = v_user_id
+      and created_at > now() - interval '30 seconds'
+  ) then
+    raise exception 'Please wait 30 seconds before sending another report.';
+  end if;
+
+  insert into game_feedback (user_id, category, message, app_context)
+  values (v_user_id, v_clean_cat, v_clean_msg, coalesce(p_app_context, '{}'::jsonb));
+end;
+$$;
+
+grant execute on function submit_game_feedback(text, text, jsonb) to authenticated;
+
+
 -- ============================================================================
 -- 6. RETAIN LOCAL INVENTORY WHEN FIRST UPGRADING TO RESIDENT AND REFRESH API SCHEMA CACHE
 -- ============================================================================

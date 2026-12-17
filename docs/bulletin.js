@@ -89,10 +89,10 @@ window.BulletinUI = (function () {
             return `
                 <div class="placeholder-card" style="padding: 16px; margin-top: 14px; text-align: left;">
                     <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #f4a261; margin-bottom: 6px;">
-                        ⏳ Scheduled Collectibles (Next 3 Days)
+                        ⏳ Scheduled Caches (Next 2 Days)
                     </div>
                     <div style="font-size: 13px; color: #8d99ae;">
-                        No scheduled collectibles appearing in the next 3 days. Check back soon!
+                        No scheduled Caches appearing in the next 2 days. Check back soon!
                     </div>
                 </div>
             `;
@@ -107,7 +107,6 @@ window.BulletinUI = (function () {
             return `
                 <div
                     class="scheduled-drop-card"
-                    ${hasCoords ? `data-lat="${drop.lat}" data-lng="${drop.lng}"` : ''}
                     style="
                         padding: 12px;
                         background: rgba(255, 255, 255, 0.04);
@@ -125,13 +124,6 @@ window.BulletinUI = (function () {
                             ${isLiveNow
                                 ? '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(74, 214, 109, 0.18); color: #4ad66d;">LIVE</span>'
                                 : ''}
-                            ${hasCoords
-                                ? '<span style="font-size: 11px; color: #5bc0be; font-weight: 600;">Map ›</span>'
-                                : ''}
-                        </div>
-                    </div>
-                    <div style="font-size: 12px; color: #5bc0be; margin-top: 4px;">
-                        📍 ${escapeHtml(drop.area_name || 'Across Bristol')}
                     </div>
                     <div style="font-size: 12px; color: #f4a261; margin-top: 2px;">
                         🕒 ${formatTimeWindow(drop.starts_at, drop.ends_at)}
@@ -146,7 +138,7 @@ window.BulletinUI = (function () {
         return `
             <div class="placeholder-card" style="padding: 18px; margin-top: 14px; text-align: left;">
                 <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #f4a261;">
-                    ⏳ Scheduled Collectibles (Next 3 Days)
+                    ⏳ Scheduled Caches (Next 2 Days)
                 </div>
                 ${itemsHtml}
             </div>

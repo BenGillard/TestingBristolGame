@@ -85,27 +85,8 @@ window.UserAccountService = (function () {
         // 1. Apply light/dark mode (matches style.css rules)
         document.body.classList.toggle('light-ui', settings.mode === 'light');
 
-        // 2. Toggle GPS Coordinates readout
-        const coordsEl = document.getElementById('gps-coords');
-        if (coordsEl) {
-            coordsEl.style.display = settings.showCoords ? 'block' : 'none';
-        }
-
-        // 3. Toggle Postcode border pane if map has initialised
-        const postcodePane = document.querySelector('.leaflet-postcodePane-pane');
-        if (postcodePane) {
-            postcodePane.style.display = settings.showPostcodes ? 'block' : 'none';
-        }
-
-        // 4. Manage screen wake lock
+        // 2. Manage screen wake lock
         syncWakeLock(settings.wakeLock);
-    }
-
-    function triggerHaptic(ms = 35) {
-        const settings = getSettings();
-        if (settings.haptics && 'vibrate' in navigator) {
-            navigator.vibrate(ms);
-        }
     }
 
     function renderProfileFab(profile) {
@@ -162,27 +143,27 @@ window.OverlaysUI = (function () {
                             <tr>
                                 <td class="faq-icon">❓</td>
                                 <td><strong>Mystery Cache</strong></td>
-                                <td>Daily personal & global caches across Bristol that grant random 1st-Gen resources (Stone, Wood, Water, or Metal).</td>
+                                <td>Mystery caches that grant random 1st-Gen resources (Stone, Wood, Water, or Metal).</td>
                             </tr>
                             <tr>
                                 <td class="faq-icon">🏛️</td>
                                 <td><strong>Landmark Cache</strong></td>
-                                <td>Placed at notable Bristol landmarks and points of interest, often accompanied by local trivia.</td>
+                                <td>Placed at notable Bristol landmarks and points of interest. Available to everyone once a day.</td>
                             </tr>
                             <tr>
                                 <td class="faq-icon">🪵</td>
                                 <td><strong>Wood Cache</strong></td>
-                                <td>Located in parks, green spaces, and nature reserves across Bristol; reliably yields Wood.</td>
+                                <td>Located in parks, green spaces, and nature reserves across Bristol.</td>
                             </tr>
                             <tr>
                                 <td class="faq-icon">🗝️</td>
                                 <td><strong>Trail Key</strong></td>
-                                <td>Clue-based caches hidden along local walking trails to unlock special progress.</td>
+                                <td>Shhhh! Secret trails around Bristol. Some are advertised, others are hidden in mystery caches!</td>
                             </tr>
                             <tr>
                                 <td class="faq-icon">⏰</td>
-                                <td><span class="ring-badge ring-pink">Pink Dashed</span></td>
-                                <td><strong>Timed Event Cache</strong> — Limited-time caches tied to scheduled daily or community events.</td>
+                                <td><span class="ring-badge ring-pink">Scheduled Cache</span></td>
+                                <td><strong>Timed Event Cache</strong> — Limited-time caches tied to community events. See the bulletin board for upcoming caches.</td>
                             </tr>
                         </tbody>
                     </table>
