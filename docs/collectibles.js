@@ -168,7 +168,7 @@ window.CollectibleManager = (function() {
             if (unclaimed.length === 0) return;
 
             // Disguise trail nodes as mystery caches until the player claims them, to avoid spoiling the trail puzzle
-            targetNodes.forEach(n => {
+            unclaimed.forEach(n => {
                 visibleNodes.push({
                     id: n.id,
                     trailId: trail.id,
@@ -902,10 +902,6 @@ window.CollectibleManager = (function() {
             if (!saveData.crafted) saveData.crafted = {};
             if (!saveData.discovered) saveData.discovered = [];
 
-            saveData.crafted[node.type] = (saveData.crafted[node.type] || 0) + 1;
-            if (!saveData.discovered.includes(node.type)) {
-                saveData.discovered.push(node.type);
-            }
             saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
             persist();
 
