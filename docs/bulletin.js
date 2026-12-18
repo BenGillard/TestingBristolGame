@@ -151,9 +151,6 @@ window.BulletinUI = (function () {
                 const lat = Number(card.getAttribute('data-lat'));
                 const lng = Number(card.getAttribute('data-lng'));
 
-                if (window.UserAccountService) {
-                    window.UserAccountService.triggerHaptic(20);
-                }
                 if (window.TabRouter) {
                     window.TabRouter.switchTo('tab-map');
                 }

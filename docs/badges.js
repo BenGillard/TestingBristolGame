@@ -205,9 +205,6 @@ window.BadgesUI = (function () {
         document.getElementById('badge-toast-title').textContent = badge.title;
         document.getElementById('badge-toast-desc').textContent = badge.desc;
 
-        if (window.UserAccountService) {
-            window.UserAccountService.triggerHaptic([40, 40, 70]);
-        }
 
         requestAnimationFrame(() => {
             toastEl.style.top = '16px';
@@ -379,7 +376,6 @@ window.BadgesUI = (function () {
 
         container.querySelectorAll('[data-badge-filter]').forEach(btn => {
             btn.addEventListener('click', () => {
-                if (window.UserAccountService) window.UserAccountService.triggerHaptic(15);
                 setFilter(btn.getAttribute('data-badge-filter'));
             });
         });

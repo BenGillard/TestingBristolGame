@@ -380,9 +380,6 @@ window.DailiesUI = (function() {
 
                 if (isCorrect) {
                     state.quizRewardText = awardPlayer(rollRandomGen1Reward(1));
-                    if (window.UserAccountService) {
-                        window.UserAccountService.triggerHaptic(50);
-                    }
                 } else {
                     state.quizRewardText = "";
                 }

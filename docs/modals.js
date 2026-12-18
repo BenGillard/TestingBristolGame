@@ -15,9 +15,6 @@ window.UserAccountService = (function () {
 
     const DEFAULT_SETTINGS = {
         mode: 'dark',           // 'dark' | 'light'
-        showPostcodes: true,
-        showCoords: true,
-        haptics: true,
         wakeLock: false
     };
 
@@ -106,7 +103,6 @@ window.UserAccountService = (function () {
         getSettings,
         saveSettings,
         applySettingsToDOM,
-        triggerHaptic,
         renderProfileFab
     };
 })();
@@ -455,7 +451,6 @@ window.OverlaysUI = (function () {
                     msg.textContent = 'Resident profile updated!';
                 }
 
-                window.UserAccountService.triggerHaptic(30);
             } catch (err) {
                 msg.style.color = '#f87171';
                 msg.textContent = err.message || 'Could not save profile.';
@@ -474,7 +469,6 @@ window.OverlaysUI = (function () {
             }
 
             await window.UserAccountService.deleteAccount();
-            window.UserAccountService.triggerHaptic(100);
             closeModal();
             alert('Your account and local progress have been permanently deleted.');
             location.reload();
@@ -562,18 +556,6 @@ window.OverlaysUI = (function () {
             });
         });
 
-        document.getElementById('toggle-postcodes').addEventListener('change', (e) => {
-            window.UserAccountService.saveSettings({ showPostcodes: e.target.checked });
-        });
-
-        document.getElementById('toggle-coords').addEventListener('change', (e) => {
-            window.UserAccountService.saveSettings({ showCoords: e.target.checked });
-        });
-
-        document.getElementById('toggle-haptics').addEventListener('change', (e) => {
-            window.UserAccountService.saveSettings({ haptics: e.target.checked });
-        });
-
         document.getElementById('toggle-wakelock').addEventListener('change', (e) => {
             window.UserAccountService.saveSettings({ wakeLock: e.target.checked });
         });
@@ -616,7 +598,6 @@ window.OverlaysUI = (function () {
 
             try {
                 await window.GameAPI.submitFeedback({ message, category });
-                window.UserAccountService.triggerHaptic(35);
                 feedbackText.value = '';
                 feedbackMsg.style.color = '#4ad66d';
                 feedbackMsg.textContent = 'Thanks! Your report has been sent.';
