@@ -245,8 +245,15 @@ window.InventoryUI = (function() {
         // Build Trail Chests section (only rendered if at least one trail chest exists in the catalog)
         const trailChests = CM.getTrailChestProgress ? CM.getTrailChestProgress() : [];
 
+        function formatChestWindow(startsAt, endsAt) {
+            const opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+            const startStr = new Date(startsAt).toLocaleDateString('en-GB', opts);
+            const endStr = new Date(endsAt).toLocaleDateString('en-GB', opts);
+            return `${startStr} – ${endStr}`;
+        }
+
         const trailChestsHtml = trailChests.length > 0 ? `
-            <h3 class="inv-section-title">Trail Chests</h3>
+            <h3 class="inv-section-title">Chests</h3>
             <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
                 ${trailChests.map(t => {
                     const pct = t.totalKeys > 0 ? Math.min(100, Math.round((t.foundKeys / t.totalKeys) * 100)) : 0;
@@ -258,48 +265,29 @@ window.InventoryUI = (function() {
                         <div class="inv-box" style="text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                                 <div>
-                                    <div style="font-weight: 700; font-size: 14px; color: #fff;">${t.chest_icon} ${t.chest_name}</div>
-                                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">
-                                        ${t.title} • 
+                                    <div style="font-weight: 700; font-size: 14px; color: #fff;">
+                                        ${t.chest_icon || '🧰'} ${t.title}
+                                    </div>
+                                    ${t.description ? `
+                                        <div style="font-size: 12px; color: #cbd5e1; margin-top: 3px; line-height: 1.4;">
+                                            ${t.description}
+                                        </div>
+                                    ` : ''}
+                                    <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">
+                                        📅 ${formatChestWindow(t.starts_at, t.ends_at)} • 
                                         <span data-trail-countdown="${t.ends_at}" style="color: ${isUrgent ? '#f87171' : '#38bdf8'}; font-weight: 600;">
                                             ⏳ ${timeLeftText}
                                         </span>
                                     </div>
                                 </div>
                                 <div style="font-size: 12px; font-weight: 700; color: #ffb703; white-space: nowrap;">
-                                    🗝️ ${t.foundKeys} / ${t.totalKeys}
+                                    🗝️ ${t.foundKeys} / ${t.totalKeys} Keys
                                 </div>
                             </div>
 
                             <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden;">
                                 <div style="width: ${pct}%; height: 100%; background: ${t.isComplete ? '#2ec4b6' : '#ffb703'}; transition: width 0.3s ease;"></div>
                             </div>
-
-                            ${t.nextHint && !t.isComplete ? `
-                                <div style="font-size: 11px; color: #cbd5e1; font-style: italic;">
-                                    Clue: "${t.nextHint}"
-                                </div>
-                            ` : ''}
-
-                            ${t.mode === 'immediate' && !t.isComplete && Number.isFinite(t.nextLat) && Number.isFinite(t.nextLng) ? `
-                                <button
-                                    type="button"
-                                    data-focus-trail-lat="${t.nextLat}"
-                                    data-focus-trail-lng="${t.nextLng}"
-                                    style="
-                                        align-self: flex-start;
-                                        padding: 6px 12px;
-                                        border-radius: 8px;
-                                        font-size: 12px;
-                                        font-weight: 700;
-                                        cursor: pointer;
-                                        border: 1px solid rgba(56, 189, 248, 0.45);
-                                        background: rgba(56, 189, 248, 0.14);
-                                        color: #38bdf8;
-                                    "
-                                >📍 Focus on Map</button>
-                            ` : ''}
-
 
                             ${t.isOpened ? `
                                 <div style="font-size: 12px; font-weight: 700; color: #2ec4b6;">
@@ -315,6 +303,7 @@ window.InventoryUI = (function() {
                 }).join('')}
             </div>
         ` : '';
+
 
                 const completedTrails = CM.getCompletedTrailHistory ? CM.getCompletedTrailHistory() : [];
 
@@ -381,7 +370,6 @@ window.InventoryUI = (function() {
 
             ${generationSectionsHtml}
             ${uniqueSectionHtml}
-            ${trailChestsHtml}
             ${completedTrailsHtml}
         `;
 

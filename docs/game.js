@@ -371,10 +371,6 @@ function showClaimReveal(style) {
     const collectiblesLayer = L.layerGroup().addTo(map);
 
 function buildNodePopupHtml(node) {
-    if (node.isTrailKey) {
-        const hintLine = node.hint ? `<br><small><i>Clue: "${node.hint}"</i></small>` : '';
-        return `<b>🗝️ Trail Key</b><br>${node.name}${hintLine}<br><i>Walk within 25m to claim!</i>`;
-    }
     if (node.isGreenery) {
         return `<b>🪵 Wood Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>`;
     }
@@ -420,12 +416,7 @@ function renderAllNodes() {
         let fillOpacity = isGlobal ? 0.50 : 0.30;
         let centerEmoji = '❓'; // Default for personal & standard mystery caches
 
-        if (node.isTrailKey) {
-            strokeColor = '#64748b'; // Grey circle
-            fillColor = '#64748b';
-            fillOpacity = 0.55;
-            centerEmoji = '🗝️';
-        } else if (node.isGreenery) {
+        if (node.isGreenery) {
             strokeColor = '#22c55e';
             fillColor = '#22c55e';
             fillOpacity = 0.45;

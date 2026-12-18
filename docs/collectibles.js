@@ -167,25 +167,24 @@ window.CollectibleManager = (function() {
             const unclaimed = nodesForTrail.filter(n => !saveData.claimedTrailNodeIds.includes(n.id));
             if (unclaimed.length === 0) return;
 
-            // Sequential trails only expose the lowest unclaimed step_order; immediate trails expose all
-            const targetNodes = trail.mode === 'sequential' ? [unclaimed[0]] : unclaimed;
-
+            // Disguise trail nodes as mystery caches until the player claims them, to avoid spoiling the trail puzzle
             targetNodes.forEach(n => {
                 visibleNodes.push({
                     id: n.id,
                     trailId: trail.id,
-                    name: `${trail.title}: ${n.name}`,
-                    hint: n.hint,
+                    trailTitle: trail.title,
+                    name: 'Mystery Cache',
                     stepOrder: n.step_order,
                     lat: Number(n.lat),
                     lng: Number(n.lng),
                     type: trail.key_item_key,
-                    tier: 'global',
+                    tier: 'personal',
                     isTrailKey: true,
-                    markerIcon: '🗝️',
-                    markerColor: '#64748b' // Grey circle
+                    markerIcon: '❓',
+                    markerColor: '#00b4d8'
                 });
             });
+
         });
 
         return visibleNodes;
@@ -238,14 +237,30 @@ window.CollectibleManager = (function() {
         if (!saveData.openedTrailChestIds) saveData.openedTrailChestIds = [];
         saveData.openedTrailChestIds.push(trailId);
 
+        const rewardQty = status.reward_qty || 1;
+
         // Consume the trail keys and grant the chest reward
         saveData.crafted[status.key_item_key] = 0;
-        grantResource(status.reward_item_key, status.reward_qty || 1);
+        grantResource(status.reward_item_key, rewardQty);
         if (!saveData.discovered.includes(status.reward_item_key)) {
             saveData.discovered.push(status.reward_item_key);
         }
 
         persist();
+
+            // Sync chest reward to Supabase (space timestamps by 4s if rewardQty > 1 to satisfy RPC rate limit)
+        if (window.GameAPI) {
+        const lastGps = JSON.parse(localStorage.getItem('bristol_last_gps') || 'null');
+        const lat = Number.isFinite(lastGps?.lat) ? lastGps.lat : 51.4545;
+        const lng = Number.isFinite(lastGps?.lng) ? lastGps.lng : -2.5879;
+
+        for (let i = 0; i < rewardQty; i++) {
+            const claimedAt = new Date(Date.now() + i * 4000).toISOString();
+            window.GameAPI.claimCollectible(status.reward_item_key, lat, lng, claimedAt).catch(err => {
+                console.warn('Cloud trail reward sync warning:', err.message);
+            });
+        }
+    }
         window.dispatchEvent(new Event('gameProgressUpdated'));
         return getDefinition(status.reward_item_key);
     }
@@ -702,6 +717,7 @@ window.CollectibleManager = (function() {
     loadLandmarkCollectibles("assets/bs_landmarks.geojson");
     loadOsmCollectibles("assets/bs_greenery.geojson");
     loadScheduledCollectibles();
+    loadTrails();
 
     function persist() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
@@ -883,12 +899,26 @@ window.CollectibleManager = (function() {
             if (!saveData.claimedTrailNodeIds.includes(node.id)) {
                 saveData.claimedTrailNodeIds.push(node.id);
             }
+            if (!saveData.crafted) saveData.crafted = {};
+            if (!saveData.discovered) saveData.discovered = [];
+
             saveData.crafted[node.type] = (saveData.crafted[node.type] || 0) + 1;
+            if (!saveData.discovered.includes(node.type)) {
+                saveData.discovered.push(node.type);
+            }
             saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
             persist();
+
+            if (window.GameAPI) {
+                window.GameAPI.claimCollectible(node.type, node.lat, node.lng).catch(err => {
+                    console.warn('Cloud trail key sync warning:', err.message);
+                });
+            }
+
             window.dispatchEvent(new Event('gameProgressUpdated'));
-            return { label: node.name, icon: '🗝️', color: '#64748b' };
+            return { label: 'Key Found', icon: '🗝️', color: '#64748b' };
         }
+
 
         saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
         persist();
@@ -983,5 +1013,6 @@ window.CollectibleManager = (function() {
         getTrailChestProgress,
         openTrailChest,
         getCompletedTrailHistory,
+        loadTrails
     };
 })();

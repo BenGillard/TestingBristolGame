@@ -107,6 +107,7 @@ window.BulletinUI = (function () {
             return `
                 <div
                     class="scheduled-drop-card"
+                    ${hasCoords ? `data-lat="${Number(drop.lat)}" data-lng="${Number(drop.lng)}"` : ''}
                     style="
                         padding: 12px;
                         background: rgba(255, 255, 255, 0.04);
@@ -124,6 +125,7 @@ window.BulletinUI = (function () {
                             ${isLiveNow
                                 ? '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(74, 214, 109, 0.18); color: #4ad66d;">LIVE</span>'
                                 : ''}
+                            </div>
                     </div>
                     <div style="font-size: 12px; color: #f4a261; margin-top: 2px;">
                         🕒 ${formatTimeWindow(drop.starts_at, drop.ends_at)}
