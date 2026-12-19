@@ -529,7 +529,7 @@ const GameAPI = {
 
 
   // ==========================================================================
-  // 4. LEADERBOARDS
+  // 4. LEADERBOARDS AND PROFILES
   // ==========================================================================
 
   // Fetch top 100 individual residents ('weekly' | 'monthly' | 'all_time')
@@ -575,6 +575,29 @@ const GameAPI = {
       score: row[sortCol] ?? 0
     }));
   },
+
+    // Sync unlocked badge IDs to Supabase profile
+  async syncUnlockedBadges(badgeIds) {
+    if (!navigator.onLine || typeof sb === 'undefined') return;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+
+    const { error } = await sb.rpc('sync_unlocked_badges', {
+      p_badges: Array.isArray(badgeIds) ? badgeIds : []
+    });
+    if (error) console.warn('Badge sync skipped:', error.message);
+  },
+
+  // Fetch privacy-safe public profile summary for any player
+  async getPublicProfile(username) {
+    if (!username || !navigator.onLine || typeof sb === 'undefined') return null;
+    const { data, error } = await sb.rpc('get_public_profile', {
+      p_username: username
+    });
+    if (error) throw error;
+    return data;
+  },
+
 
 
   // ==========================================================================

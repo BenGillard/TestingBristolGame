@@ -268,6 +268,10 @@ window.BadgesUI = (function () {
             newlyUnlocked.forEach(enqueueToast);
         }
 
+        if (window.GameAPI && window.GameAPI.syncUnlockedBadges) {
+        window.GameAPI.syncUnlockedBadges([...unlocked]);
+        }
+
         const container = document.getElementById('badges-content');
         if (container && container.offsetParent !== null) {
             render();
@@ -361,6 +365,13 @@ window.BadgesUI = (function () {
                                 <div style="width: 100%; margin-top: 10px;">
                                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; color: ${isUnlocked ? '#2ec4b6' : '#94a3b8'}; margin-bottom: 4px;">
                                         <span>${isUnlocked ? 'Unlocked' : 'Progress'}</span>
+                                    ${isUnlocked ? `
+                                        <button type="button" data-share-badge="${badge.id}" style="
+                                            margin-top: 8px; width: 100%; padding: 4px 8px; border-radius: 6px;
+                                            border: 1px solid rgba(46, 196, 182, 0.45); background: rgba(46, 196, 182, 0.12);
+                                            color: #2ec4b6; font-size: 11px; font-weight: 700; cursor: pointer;
+                                        ">📤 Share Badge</button>
+                                     ` : ''}
                                         <span>${displayCurrent} / ${target}</span>
                                     </div>
                                     <div style="width: 100%; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden;">
@@ -373,6 +384,18 @@ window.BadgesUI = (function () {
                 </div>
             `}
         `;
+
+    container.querySelectorAll('[data-share-badge]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+        const msg = await window.PublicProfileUI?.shareBadge(btn.dataset.shareBadge);
+            if (msg) {
+                const orig = btn.textContent;
+                btn.textContent = `✓ ${msg}`;
+                setTimeout(() => { btn.textContent = orig; }, 2000);
+            }
+        });
+    });
+
 
         container.querySelectorAll('[data-badge-filter]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -391,6 +414,14 @@ window.BadgesUI = (function () {
         }
     });
 
-    return { render, evaluateAndNotify, setFilter };
+    return {
+        render,
+        evaluateAndNotify,
+        setFilter,
+        getBadges: () => BADGES,
+        getUnlockedIds,
+        getStats: gatherStats
+    };
+
 })();
 

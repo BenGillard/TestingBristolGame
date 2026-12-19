@@ -119,8 +119,12 @@ window.OverlaysUI = (function () {
 
     const FAQ_ITEMS = [
         {
-            q: 'How do I claim Mystery Caches?',
-            a: 'Walk until your pulsing yellow range ring overlaps a Gold (Global Landmark) or Cyan (Daily Personal) circle on the map, then tap Claim Mystery Cache.'
+            q: 'What is Bristol Explorer?',
+            a: 'Bristol Explorer is a location-based game where you can discover and claim various digital caches throughout the city of Bristol. Some caches are only available at certain times and some are tied to special events. Each cache contains a resource that you can collect and combine in the Forge (in the Inventory tab) to discover new items. Upgrade to a Bristol Resident account (Explorer Profile in the Map tab) to unlock daily features (Dailies tab), including a Bristol themed quiz question and poll every day, and leaderboards for players and postcodes (Ranks tab). Visit the bulletin tab for announcements on upcoming events. Earn badges for your achievements.'
+        },
+        {
+            q: 'How do I claim Caches?',
+            a: 'Walk until your pulsing yellow range ring overlaps a cache circle on the map, then tap Claim Cache.'
         },
         {
             q: 'What are the different types of caches on the map?',
@@ -175,8 +179,8 @@ window.OverlaysUI = (function () {
             a: 'Open the Inventory tab, tap two 1st-Generation resources (Stone, Wood, Water, Metal) to load them into the Forge slots, and press Combine to discover 2nd-Generation items.'
         },
         {
-            q: 'Why does the 20 mph bus warning appear?',
-            a: 'To keep players safe near Bristol roads, travelling faster than 20 mph pauses claiming until you confirm you are a passenger.'
+            q: 'Why does the 20 mph bus warning appear? It is annoying!',
+            a: 'It takes a stupid person to think they are smart enough to use their phone while driving. But unfortunately, these people do exist. A little annoyance is worth it if it helps prevent someone from using the app while driving. Please don\'t use the app while driving or cycling!'
         },
         {           
             q: 'Whats the benefit of registering as a BS Resident?',
@@ -247,6 +251,9 @@ window.OverlaysUI = (function () {
             </div>
 
             <div class="modal-body">
+                <button type="button" id="view-my-summary-btn" class="upload-photo-btn" style="width: 100%; justify-content: center; margin-bottom: 12px;">
+                🪪 View & Share My Public Summary
+                </button>
                 <label class="field-label">Profile Picture</label>
                 <div class="avatar-upload-row">
                     <div class="avatar-preview-circle" id="avatar-preview-box">
@@ -320,6 +327,12 @@ window.OverlaysUI = (function () {
         `;
 
         backdrop.classList.add('open');
+
+        document.getElementById('view-my-summary-btn')?.addEventListener('click', () => {
+            if (window.PublicProfileUI) {
+            window.PublicProfileUI.openPlayerSummary(profile.username);
+            }
+        });
 
         let selectedAvatar = profile.avatar;
         let selectedAvatarType = profile.avatarType || 'emoji';

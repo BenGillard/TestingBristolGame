@@ -51,6 +51,73 @@ function initSafetyOverlay() {
     });
 }
 
+    // First-visit welcome splash screen
+    function initWelcomeSplash(onStartCallback) {
+        const SPLASH_KEY = 'bristol_explorer_welcomed_v1';
+
+        // Returning player: skip splash and start immediately
+        if (localStorage.getItem(SPLASH_KEY) === 'true') {
+            onStartCallback();
+            return;
+        }
+
+        const splashOverlay = document.createElement('div');
+        splashOverlay.id = 'welcome-splash-overlay';
+        splashOverlay.style.cssText = `
+            display: flex; position: fixed; inset: 0; z-index: 10000;
+            background: rgba(13, 27, 42, 0.96); backdrop-filter: blur(10px);
+            color: #e0e1dd; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center; padding: 28px;
+        `;
+
+        splashOverlay.innerHTML = `
+            <div style="font-size: 52px; margin-bottom: 12px;">🧭</div>
+            <h1 style="color: #ffb703; margin: 0 0 12px; font-size: 26px;">Welcome to Bristol Explorer</h1>
+            <p style="max-width: 340px; line-height: 1.55; margin: 0 0 20px; font-size: 15px; color: #cbd5e1;">
+                Welcome to Bristol Explorer! A geolocation game where you explore the real life city to discover secret digital caches.
+
+                The caches contain resources to collect (see the Inventory tab). For example, green spaces in Bristol will contain wood caches. Combine resources in the forge to expand your collection and discover new combinations.
+
+                Secret trails are hidden across the city, and some caches are only available at certain times of the day/week/month. Keep exploring to find them all!
+
+                Upgrade (for free, like everything in this game) to a Bristol Resident account to unlock daily features and leaderboards.
+
+                See the FAQs in the settings tab for all the information you need to play.
+
+                To get you exploring Bristol, this game requires access to your device's location and compass. Please enable these by clicking the "Start Exploring" button below. Get out there discover Bristol!
+
+            </p>
+            <div style="
+                background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(0, 180, 216, 0.3);
+                border-radius: 12px; padding: 14px 18px; max-width: 340px; width: 100%;
+                text-align: left; font-size: 14px; line-height: 1.6; margin-bottom: 24px;
+            ">
+                <div>📍 <strong>Enable Location</strong> to locate nearby caches</div>
+                <div>🧭 <strong>Allow Compass</strong> to help orient yourself</div>
+                <div>🚶 <strong>Walk within 25m</strong> of a cache to claim it</div>
+            </div>
+            <button id="start-exploring-btn" style="
+                padding: 14px 32px; background: #00b4d8; color: #0d1b2a;
+                border: none; border-radius: 10px; font-weight: bold; font-size: 17px;
+                cursor: pointer; box-shadow: 0 4px 14px rgba(0, 180, 216, 0.4);
+            ">Start Exploring</button>
+        `;
+
+        document.body.appendChild(splashOverlay);
+
+        document.getElementById('start-exploring-btn').addEventListener('click', () => {
+            // Must run synchronously inside click handler for iOS 13+ Safari permission
+            requestCompassAccess();
+
+            localStorage.setItem(SPLASH_KEY, 'true');
+            splashOverlay.style.display = 'none';
+            splashOverlay.remove();
+
+            onStartCallback();
+        });
+    }
+
+
 // Collectible reveal overlay for claiming mystery resources
 let revealOverlay = null;
 let revealTimeout = null;
@@ -169,7 +236,6 @@ function showClaimReveal(style) {
 
     // 2. Continue with your existing map & UI setup
     initSafetyOverlay();
-    requestCompassAccess();
     initRevealOverlay();
     const CM = window.CollectibleManager;
 
@@ -479,7 +545,6 @@ function renderAllNodes() {
 
     if (recentreBtn) {
         recentreBtn.addEventListener('click', () => {
-            requestCompassAccess();
             if (latestPos) {
                 map.setView(latestPos, 17, { animate: true });
             }
@@ -686,7 +751,10 @@ function startGPS() {
     );
 }
 
-    startGPS();
+    initWelcomeSplash(() => {
+        startGPS();
+    });
+
 
     (async function bootCloudSync() {
         if (!window.GameAPI || !window.sb) return;

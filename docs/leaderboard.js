@@ -126,7 +126,6 @@ window.LeaderboardUI = (function() {
         const data = await fetchLeaderboardData(activeTimeframe);
         const isVisitor = !data.profile.isResident || data.profile.outcode === 'Visitor';
 
-        // FIX 2: Capital V in `isVisitor`
         if (isVisitor) {
             container.innerHTML = `
                 <div class="placeholder-card" style="text-align: center; padding: 28px 18px;">
@@ -196,6 +195,15 @@ window.LeaderboardUI = (function() {
                 render();
             });
         });
+
+        container.querySelectorAll('[data-player-username]').forEach(rowEl => {
+            rowEl.addEventListener('click', () => {
+                const uname = rowEl.getAttribute('data-player-username');
+                    if (uname && window.PublicProfileUI) {
+                    window.PublicProfileUI.openPlayerSummary(uname);
+                    }
+                });
+            });
     }
 
     function renderPostcodeRows(rows) {
@@ -227,15 +235,17 @@ window.LeaderboardUI = (function() {
                 ? (isImg ? `<img src="${row.avatar}" alt="" class="lb-avatar-img" /> ` : `${escapeHtml(row.avatar)} `)
                 : '';
             return `
-                <div class="lb-row ${row.isCurrentUser ? 'highlight-row' : ''}">
+                <div class="lb-row ${row.isCurrentUser ? 'highlight-row' : ''}"
+                    data-player-username="${escapeHtml(row.username)}"
+                    style="cursor: pointer;">
                     <div class="lb-rank">#${row.rank}</div>
                     <div class="lb-info">
                         <div class="lb-primary">${avatarHtml}${escapeHtml(row.username)}${row.isCurrentUser ? ' (You)' : ''}</div>
-                        District: ${escapeHtml(row.postcode)}
-                        <div class="lb-score">
-                            <span class="lb-score-num">${row.total.toLocaleString()}</span>
-                            <span class="lb-score-label">items</span>
-                        </div>
+                        <div class="lb-secondary">District: ${escapeHtml(row.postcode)}</div>
+                    </div>
+                    <div class="lb-score">
+                        <span class="lb-score-num">${row.total.toLocaleString()}</span>
+                        <span class="lb-score-label">items</span>
                     </div>
                 </div>
             `;
