@@ -189,6 +189,7 @@ window.BulletinUI = (function () {
 
             const data = await window.GameAPI.getTodayBulletin();
             const title = data?.title || 'Bristol Explorer Bulletin';
+            const dayBadge = data?.day_label || new Date().toLocaleDateString('en-GB', { weekday: 'long' });
             const bulletinHtml = data?.bulletin_html || '<p style="margin:0; color:#a8b2d1;">No special announcements today. Happy exploring!</p>';
 
             container.innerHTML = `
@@ -197,7 +198,7 @@ window.BulletinUI = (function () {
                         <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #4ad66d;">
                             📢 Daily Dispatch
                         </span>
-                        <span style="font-size: 11px; color: #8d99ae;">${escapeHtml(data?.active_date || '')}</span>
+                        <span style="font-size: 11px; color: #8d99ae;">${escapeHtml(dayBadge)}</span>
                     </div>
                     <div style="font-size: 17px; font-weight: 700; color: #e0e1dd; margin-bottom: 10px;">
                         ${escapeHtml(title)}
@@ -209,6 +210,7 @@ window.BulletinUI = (function () {
                 ${renderScheduledCollectibles(scheduledDrops)}
                 ${renderPollChart(data?.last_week_poll)}
             `;
+
             bindScheduledCardClicks(container);
         } catch (err) {
             console.warn('Bulletin load error:', err);
