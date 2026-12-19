@@ -252,7 +252,7 @@ window.OverlaysUI = (function () {
 
             <div class="modal-body">
                 <button type="button" id="view-my-summary-btn" class="upload-photo-btn" style="width: 100%; justify-content: center; margin-bottom: 12px;">
-                🪪 View & Share My Public Summary
+                🪪 View & Share My Explorer Profile Summary
                 </button>
                 <label class="field-label">Profile Picture</label>
                 <div class="avatar-upload-row">

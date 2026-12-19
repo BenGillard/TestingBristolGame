@@ -356,7 +356,32 @@ window.BadgesUI = (function () {
                         const barColor = isUnlocked ? '#2ec4b6' : '#ffb703';
 
                         return `
-                            <div class="inv-box ${isUnlocked ? 'discovered-box' : 'unknown-box'}" style="display: flex; flex-direction: column; justify-content: space-between;">
+                            <div class="inv-box ${isUnlocked ? 'discovered-box' : 'unknown-box'}" style="display: flex; flex-direction: column; justify-content: space-between; style="position: relative;">
+
+                            ${isUnlocked ? `
+                                <button type="button"
+                                data-share-badge="${badge.id}"
+                                aria-label="Share ${badge.title} badge"
+                                title="Share badge"
+                                style="
+                                    position: absolute; top: 6px; right: 6px;
+                                    width: 26px; height: 26px; padding: 0;
+                                    display: flex; align-items: center; justify-content: center;
+                                    border-radius: 50%;
+                                    border: 1px solid rgba(46, 196, 182, 0.45);
+                                    background: rgba(13, 27, 42, 0.75);
+                                    color: #2ec4b6; cursor: pointer;
+                                ">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="18" cy="5" r="3"></circle>
+                                    <circle cx="6" cy="12" r="3"></circle>
+                                    <circle cx="18" cy="19" r="3"></circle>
+                                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                                </svg>
+                                </button>
+                            ` : ''}
+
                                 <div>
                                     <div class="inv-icon">${isUnlocked ? badge.icon : '🔒'}</div>
                                     <div class="inv-name">${badge.title}</div>
@@ -390,7 +415,7 @@ window.BadgesUI = (function () {
         const msg = await window.PublicProfileUI?.shareBadge(btn.dataset.shareBadge);
             if (msg) {
                 const orig = btn.textContent;
-                btn.textContent = `✓ ${msg}`;
+                btn.textContent = `✓`;
                 setTimeout(() => { btn.textContent = orig; }, 2000);
             }
         });

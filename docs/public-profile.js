@@ -109,7 +109,7 @@ window.PublicProfileUI = (function () {
 
         sheet.innerHTML = `
             <div class="modal-header">
-                <h3>${isSelf ? 'My Public Summary' : 'Explorer Summary'}</h3>
+                <h3>${isSelf ? 'My Explorer Profile Summary' : 'Explorer Summary'}</h3>
                 <button class="modal-close-btn" id="modal-close-x" aria-label="Close">✕</button>
             </div>
 
@@ -154,7 +154,7 @@ window.PublicProfileUI = (function () {
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;">
                     <div style="background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 6px; text-align: center;">
                         <div style="font-size: 18px; font-weight: 700; color: #ffb703;">${Number(player.total_discovered || 0).toLocaleString()}</div>
-                        <div class="field-hint" style="font-size: 11px;">Score</div>
+                        <div class="field-hint" style="font-size: 11px;">Caches Found</div>
                     </div>
                     <div style="background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 6px; text-align: center;">
                         <div style="font-size: 18px; font-weight: 700; color: #2ec4b6;">${unlockedBadges.length}/${allBadges.length}</div>
@@ -162,7 +162,7 @@ window.PublicProfileUI = (function () {
                     </div>
                     <div style="background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px 6px; text-align: center;">
                         <div style="font-size: 18px; font-weight: 700; color: #00b4d8;">${Number(player.recipes_discovered || 0)}</div>
-                        <div class="field-hint" style="font-size: 11px;">Recipes</div>
+                        <div class="field-hint" style="font-size: 11px;">Recipes Discovered</div>
                     </div>
                 </div>
 
@@ -194,7 +194,7 @@ window.PublicProfileUI = (function () {
             const url = buildShareUrl(player.username, highlightBadgeId);
             const res = await copyOrShare({
                 title: `${player.username} — Bristol Explorer`,
-                text: `Check out ${player.username}'s Bristol Explorer stats and ${unlockedBadges.length} unlocked badges!`,
+                text: `Check out ${player.username}'s Bristol Explorer stats!`,
                 url
                 });
             if (res && feedback) {
