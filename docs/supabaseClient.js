@@ -205,10 +205,10 @@ const GameAPI = {
     // 3. Flush any pending offline claims first
     await this.flushOfflineQueue();
 
-    // 4. Read exact local save from CollectibleManager / bristol_game_save_v1
+    // 4. Read exact local save from CollectibleManager / bristol_game_save_v2
     const itemsMap = new Map();
     const CM = window.CollectibleManager;
-    const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v1') || '{}');
+    const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v2') || '{}');
 
     const gen1 = (CM && typeof CM.getInventory === 'function' ? CM.getInventory() : rawSave.inventory) || {};
     const gen2 = (CM && typeof CM.getCrafted === 'function' ? CM.getCrafted() : rawSave.crafted) || {};
@@ -319,6 +319,23 @@ const GameAPI = {
       console.warn('Offline: serving cached inventory');
       return JSON.parse(localStorage.getItem(this.CACHE_KEYS.INVENTORY) || '[]');
     }
+  },
+
+    async syncLocalInventory(inventoryObj = {}, totalDiscovered = 0) {
+    const itemsPayload = Object.entries(inventoryObj)
+      .map(([item_key, qty]) => ({
+        item_key,
+        quantity: Number(qty) || 0,
+        discovered_recipe: false
+      }))
+      .filter(item => item.quantity > 0);
+
+    const { error } = await sb.rpc('sync_local_inventory', {
+      p_items: itemsPayload,
+      p_total_discovered: totalDiscovered
+    });
+    if (error) throw error;
+    return this.getInventory();
   },
 
   // Helper: Safely read and write the unified action queue

@@ -666,6 +666,8 @@ window.CollectibleManager = (function() {
                     title: ev.name,
                     item_key: ev.resourceType || 'metal',
                     area_name: ev.areaName || 'Across Bristol',
+                    lat: ev.lat,
+                    lng: ev.lng, 
                     starts_at: startsAt.toISOString(),
                     ends_at: endsAt.toISOString(),
                     description: ev.description || ev.scheduleLabel || ''

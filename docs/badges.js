@@ -229,7 +229,7 @@ window.BadgesUI = (function () {
         const CM = window.CollectibleManager;
         const dailies = JSON.parse(localStorage.getItem('bristol_dailies_v1') || '{}');
         const profile = JSON.parse(localStorage.getItem('bristol_player_profile_v1') || '{}');
-        const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v1') || '{}');
+        const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v2') || '{}');
         const discovered = CM ? CM.getDiscovered() : [];
         const trailsCompleted = Array.isArray(rawSave.openedTrailChestIds) ? rawSave.openedTrailChestIds.length : 0;
 
@@ -434,7 +434,7 @@ window.BadgesUI = (function () {
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-        if (!localStorage.getItem('bristol_game_save_v1') && !localStorage.getItem('bristol_player_profile_v1')) {
+        if (!localStorage.getItem('bristol_game_save_v2') && !localStorage.getItem('bristol_player_profile_v1')) {
             localStorage.removeItem(UNLOCKED_KEY);
         }
     });

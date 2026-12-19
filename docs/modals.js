@@ -42,7 +42,7 @@ window.UserAccountService = (function () {
     async function deleteAccount() {
         localStorage.removeItem(PROFILE_KEY);
         localStorage.removeItem(SETTINGS_KEY);
-        localStorage.removeItem('bristol_game_save_v1');
+        localStorage.removeItem('bristol_game_save_v2');
         localStorage.removeItem('bristol_dailies_v1');
     }
 
