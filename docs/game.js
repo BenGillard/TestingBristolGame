@@ -67,41 +67,52 @@ function initSafetyOverlay() {
             display: flex; position: fixed; inset: 0; z-index: 10000;
             background: rgba(13, 27, 42, 0.96); backdrop-filter: blur(10px);
             color: #e0e1dd; flex-direction: column; align-items: center;
-            justify-content: center; text-align: center; padding: 28px;
+            justify-content: space-between; text-align: center;
+            padding: 24px 20px env(safe-area-inset-bottom, 24px);
+            box-sizing: border-box;
         `;
 
         splashOverlay.innerHTML = `
-            <div style="font-size: 52px; margin-bottom: 12px;">🧭</div>
-            <h1 style="color: #ffb703; margin: 0 0 12px; font-size: 26px;">Welcome to Bristol Explorer</h1>
-            <p style="max-width: 340px; line-height: 1.55; margin: 0 0 20px; font-size: 15px; color: #cbd5e1;">
-                Welcome to Bristol Explorer! A geolocation game where you explore the real life city to discover secret digital caches.
-
-                The caches contain resources to collect (see the Inventory tab). For example, green spaces in Bristol will contain wood caches. Combine resources in the forge to expand your collection and discover new combinations.
-
-                Secret trails are hidden across the city, and some caches are only available at certain times of the day/week/month. Keep exploring to find them all!
-
-                Upgrade (for free, like everything in this game) to a Bristol Resident account to unlock daily features and leaderboards.
-
-                See the FAQs in the settings tab for all the information you need to play.
-
-                To get you exploring Bristol, this game requires access to your device's location and compass. Please enable these by clicking the "Start Exploring" button below. Get out there discover Bristol!
-
-            </p>
-            <div style="
-                background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(0, 180, 216, 0.3);
-                border-radius: 12px; padding: 14px 18px; max-width: 340px; width: 100%;
-                text-align: left; font-size: 14px; line-height: 1.6; margin-bottom: 24px;
-            ">
-                <div>📍 <strong>Enable Location</strong> to locate nearby caches</div>
-                <div>🧭 <strong>Allow Compass</strong> to help orient yourself</div>
-                <div>🚶 <strong>Walk within 25m</strong> of a cache to claim it</div>
+            <div style="flex-shrink: 0;">
+                <div style="font-size: 44px; margin-bottom: 6px;">🧭</div>
+                <h1 style="color: #ffb703; margin: 0 0 12px; font-size: 24px;">Welcome to Bristol Explorer</h1>
             </div>
+
+            <div style="
+                flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+                max-width: 360px; width: 100%; text-align: left;
+                background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(0, 180, 216, 0.3);
+                border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+                font-size: 14px; line-height: 1.55; color: #cbd5e1;
+            ">
+                <p style="margin: 0 0 12px;">
+                    Welcome to Bristol Explorer! A geolocation game where you explore the real-life city to discover secret digital caches.
+                </p>
+                <p style="margin: 0 0 12px;">
+                    The caches contain resources to collect (see the <strong>Inventory</strong> tab). For example, green spaces in Bristol contain wood caches. Combine resources in the <strong>Forge</strong> to expand your collection and discover new combinations.
+                </p>
+                <p style="margin: 0 0 12px;">
+                    Secret trails are hidden across the city, and some caches are only available at certain times of the day, week, or month. Keep exploring to find them all!
+                </p>
+                <p style="margin: 0 0 12px;">
+                    Upgrade (for free, like everything in this game) to a <strong>Bristol Resident</strong> account to unlock daily features and leaderboards.
+                </p>
+                <p style="margin: 0 0 12px;">
+                    See the <strong>FAQs</strong> in the Settings tab for all the information you need to play.
+                </p>
+                <p style="margin: 0;">
+                    To get you exploring Bristol, this game requires access to your device's <strong>location</strong> and <strong>compass</strong>. Enable these by tapping <strong>Start Exploring</strong> below. Get out there and discover Bristol!
+                </p>
+            </div>
+
             <button id="start-exploring-btn" style="
-                padding: 14px 32px; background: #00b4d8; color: #0d1b2a;
+                flex-shrink: 0; width: 100%; max-width: 360px;
+                padding: 14px 28px; background: #00b4d8; color: #0d1b2a;
                 border: none; border-radius: 10px; font-weight: bold; font-size: 17px;
                 cursor: pointer; box-shadow: 0 4px 14px rgba(0, 180, 216, 0.4);
             ">Start Exploring</button>
         `;
+
 
         document.body.appendChild(splashOverlay);
 
