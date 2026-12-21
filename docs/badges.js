@@ -15,36 +15,36 @@ window.BadgesUI = (function () {
         {
             id: 'ten_caches',
             icon: '🎒',
-            title: 'Harbourside Rambler',
+            title: 'Bristol Rambler',
             desc: 'Claim 10 Mystery Caches across the city.',
             progress: (s) => ({ current: Math.min(s.totalClaimed, 10), target: 10 }),
             check: (s) => s.totalClaimed >= 10
         },
         {
-            id: 'twentyfive_caches',
+            id: 'hundred_caches',
             icon: '🥾',
-            title: 'Avon Gorge Trailblazer',
-            desc: 'Claim 25 Mystery Caches across Bristol.',
-            progress: (s) => ({ current: Math.min(s.totalClaimed, 25), target: 25 }),
-            check: (s) => s.totalClaimed >= 25
+            title: 'Turbo Islander',
+            desc: 'Claim 100 Mystery Caches across Bristol.',
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 100), target: 100 }),
+            check: (s) => s.totalClaimed >= 100
         },
         {
-            id: 'fifty_caches',
+            id: 'thousand_caches',
             icon: '👑',
-            title: 'Cabot Tower Legend',
-            desc: 'Claim 50 Mystery Caches in total.',
-            progress: (s) => ({ current: Math.min(s.totalClaimed, 50), target: 50 }),
-            check: (s) => s.totalClaimed >= 50
+            title: 'Call me Cabot',
+            desc: 'Claim 1000 Mystery Caches in total.',
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 1000), target: 1000 }),
+            check: (s) => s.totalClaimed >= 1000
         },
 
         // --- Resource & Crafting Badges ---
         {
             id: 'resource_hoarder',
             icon: '📦',
-            title: 'St Nick’s Collector',
-            desc: 'Hold 15 or more base resources in your bag at once.',
-            progress: (s) => ({ current: Math.min(s.currentResources, 15), target: 15 }),
-            check: (s) => s.currentResources >= 15
+            title: 'Horfield Hoarder',
+            desc: 'Hold 100 or more base resources in your bag at once.',
+            progress: (s) => ({ current: Math.min(s.currentResources, 100), target: 100 }),
+            check: (s) => s.currentResources >= 100
         },
         {
             id: 'first_craft',
@@ -53,14 +53,6 @@ window.BadgesUI = (function () {
             desc: 'Forge your first 2nd-Generation item.',
             progress: (s) => ({ current: Math.min(s.discoveredCount, 1), target: 1 }),
             check: (s) => s.discoveredCount >= 1
-        },
-        {
-            id: 'craft_stockpile',
-            icon: '⚗️',
-            title: 'Clifton Alchemist',
-            desc: 'Craft 5 total 2nd-Generation items.',
-            progress: (s) => ({ current: Math.min(s.totalCraftedItems, 5), target: 5 }),
-            check: (s) => s.totalCraftedItems >= 5
         },
         {
             id: 'master_forger',
@@ -73,25 +65,33 @@ window.BadgesUI = (function () {
 
         // --- Daily Streaks & Community ---
         {
-            id: 'streak_3',
-            icon: '☕',
-            title: 'Stokes Croft Regular',
-            desc: 'Reach a 3-day check-in streak.',
-            progress: (s) => ({ current: Math.min(s.streak, 3), target: 3 }),
-            check: (s) => s.streak >= 3
-        },
-        {
             id: 'streak_7',
             icon: '🎈',
-            title: 'Fiesta Weekender',
+            title: 'A week in Bristol`',
             desc: 'Reach a 7-day check-in streak.',
             progress: (s) => ({ current: Math.min(s.streak, 7), target: 7 }),
             check: (s) => s.streak >= 7
         },
         {
+            id: 'streak_31',
+            icon: '✈️',
+            title: 'A month in Bristol`',
+            desc: 'Reach a 31-day check-in streak.',
+            progress: (s) => ({ current: Math.min(s.streak, 31), target: 31 }),
+            check: (s) => s.streak >= 31
+        },
+        {
+            id: 'streak_365',
+            icon: '🚀',
+            title: 'A year in Bristol`',
+            desc: 'Reach a 365-day check-in streak.',
+            progress: (s) => ({ current: Math.min(s.streak, 365), target: 365 }),
+            check: (s) => s.streak >= 365
+        },
+        {
             id: 'resident',
             icon: '🌉',
-            title: 'Clifton Suspension Local',
+            title: 'You know about the bridge',
             desc: 'Register as an official Bristol Resident.',
             progress: (s) => ({ current: s.isResident ? 1 : 0, target: 1 }),
             check: (s) => s.isResident
@@ -99,7 +99,7 @@ window.BadgesUI = (function () {
         {
             id: 'all_rounder',
             icon: '🌟',
-            title: 'Spirit of Bristol',
+            title: 'Cheers Drive',
             desc: 'Become a Resident, discover 3 recipes, and claim 15 caches.',
             progress: (s) => {
                 const steps = (s.isResident ? 1 : 0)
@@ -114,7 +114,7 @@ window.BadgesUI = (function () {
         {
         id: 'first_trail',
         icon: '🗝️',
-        title: 'Keymaster of Bristol',
+        title: 'The keys to the city',
         desc: 'Collect every key and unlock your first Trail Chest.',
         progress: (s) => ({ current: Math.min(s.trailsCompleted, 1), target: 1 }),
         check: (s) => s.trailsCompleted >= 1
@@ -122,8 +122,8 @@ window.BadgesUI = (function () {
         {
         id: 'three_trails',
         icon: '🏴‍☠️',
-        title: 'Avon Treasure Hunter',
-        desc: 'Complete 3 timed Bristol Trails.',
+        title: 'Blackbeard\'s Booty',
+        desc: 'Complete 3 Bristol Trails.',
         progress: (s) => ({ current: Math.min(s.trailsCompleted, 3), target: 3 }),
         check: (s) => s.trailsCompleted >= 3
         }
