@@ -706,6 +706,7 @@ window.CollectibleManager = (function() {
             crafted: {},
             discovered: [],
             claimedGlobalIds: [],
+            globalCycleId: null, 
             claimedScheduledKeys: [],
             personalCycleId: null,
             claimedPersonalIds: [],
@@ -729,6 +730,14 @@ window.CollectibleManager = (function() {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}-0000`;
     }
+
+    function getCurrentWeeklyCycleId() {
+    const now = new Date();
+    const day = now.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+    return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+}
 
     function hashStringToSeed(str) {
         let h = 1779033703 ^ str.length;
@@ -819,15 +828,27 @@ window.CollectibleManager = (function() {
 
 
     function ensureDailySpawns() {
+        let dirty = false;
+
         const activeCycle = getCurrentMidnightCycleId();
         if (saveData.personalCycleId !== activeCycle) {
             saveData.personalCycleId = activeCycle;
             saveData.claimedPersonalIds = [];
             cellCache.clear();
-            persist();
+            dirty = true;
         }
+
+        const activeWeek = getCurrentWeeklyCycleId();
+        if (saveData.globalCycleId !== activeWeek) {
+            saveData.globalCycleId = activeWeek;
+            saveData.claimedGlobalIds = [];
+            dirty = true;
+        }
+
+        if (dirty) persist();
         return activeCycle;
     }
+
 
     function getActiveNodes(queryBounds = null) {
         const activeCycle = ensureDailySpawns();
