@@ -32,9 +32,9 @@ window.BadgesUI = (function () {
             id: 'thousand_caches',
             icon: '👑',
             title: 'Call me Cabot',
-            desc: 'Claim 1000 Mystery Caches in total.',
-            progress: (s) => ({ current: Math.min(s.totalClaimed, 1000), target: 1000 }),
-            check: (s) => s.totalClaimed >= 1000
+            desc: 'Claim 10000 Mystery Caches in total.',
+            progress: (s) => ({ current: Math.min(s.totalClaimed, 10000), target: 10000 }),
+            check: (s) => s.totalClaimed >= 10000
         },
 
         // --- Resource & Crafting Badges ---
@@ -49,7 +49,7 @@ window.BadgesUI = (function () {
         {
             id: 'first_craft',
             icon: '🔥',
-            title: 'Temple Quarter Tinker',
+            title: 'Forging ahead',
             desc: 'Forge your first 2nd-Generation item.',
             progress: (s) => ({ current: Math.min(s.discoveredCount, 1), target: 1 }),
             check: (s) => s.discoveredCount >= 1
@@ -57,11 +57,32 @@ window.BadgesUI = (function () {
         {
             id: 'master_forger',
             icon: '🏆',
-            title: 'Brunel’s Master Engineer',
-            desc: 'Discover all 6 2nd-Generation recipes.',
-            progress: (s) => ({ current: Math.min(s.discoveredCount, 6), target: 6 }),
-            check: (s) => s.discoveredCount >= 6
+            title: 'Brunel\'s Apprentice',
+            desc: 'Discover all 2nd-Generation recipes.',
+            progress: (s) => {
+                const g = s.genProgress?.[2] || { discovered: 0, total: 6 };
+                return { current: Math.min(g.discovered, g.total), target: g.total };
+            },
+            check: (s) => {
+                const g = s.genProgress?.[2];
+                return Boolean(g && g.total > 0 && g.discovered >= g.total);
+            }
         },
+        {
+            id: 'master_forger_gen3',
+            icon: '⚗️',
+            title: 'Brunel\'s Assistant',
+            desc: 'Discover all 3rd-Generation recipes.',
+            progress: (s) => {
+                const g = s.genProgress?.[3] || { discovered: 0, total: 1 };
+                return { current: Math.min(g.discovered, g.total), target: g.total };
+            },
+            check: (s) => {
+                const g = s.genProgress?.[3];
+                return Boolean(g && g.total > 0 && g.discovered >= g.total);
+            }
+        },
+
 
         // --- Daily Streaks & Community ---
         {
@@ -230,8 +251,26 @@ window.BadgesUI = (function () {
         const dailies = JSON.parse(localStorage.getItem('bristol_dailies_v1') || '{}');
         const profile = JSON.parse(localStorage.getItem('bristol_player_profile_v1') || '{}');
         const rawSave = JSON.parse(localStorage.getItem('bristol_game_save_v2') || '{}');
+
         const discovered = CM ? CM.getDiscovered() : [];
+        const definitions = CM ? CM.getCatalogDefinitions() : [];
         const trailsCompleted = Array.isArray(rawSave.openedTrailChestIds) ? rawSave.openedTrailChestIds.length : 0;
+
+        // Group total & discovered counts by generation (excluding 'unique' items)
+        const genProgress = {};
+        definitions.forEach(def => {
+            if (def.category === 'unique') return;
+            const gen = Number(def.generation);
+            if (!Number.isFinite(gen) || gen <= 1) return;
+
+            if (!genProgress[gen]) {
+                genProgress[gen] = { discovered: 0, total: 0 };
+            }
+            genProgress[gen].total += 1;
+            if (discovered.includes(def.item_key)) {
+                genProgress[gen].discovered += 1;
+            }
+        });
 
         const inv = CM ? CM.getInventory() : {};
         const crafted = CM ? CM.getCrafted() : {};
@@ -245,6 +284,7 @@ window.BadgesUI = (function () {
             currentResources,
             totalCraftedItems,
             discoveredCount: discovered.length,
+            genprogress,
             streak: dailies.streak || 0,
             isResident: Boolean(profile.isResident),
             trailsCompleted
@@ -440,6 +480,10 @@ window.BadgesUI = (function () {
         getUnlockedIds,
         getStats: gatherStats
     };
+
+    ['gameProgressUpdated', 'inventorySynced', 'profileUpdated', 'catalogLoaded'].forEach(evt => {
+    window.addEventListener(evt, evaluateAndNotify);
+    });
 
 })();
 
