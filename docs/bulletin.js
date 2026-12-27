@@ -37,6 +37,71 @@ window.BulletinUI = (function () {
             .replace(/"/g, '&quot;');
     }
 
+        function formatTrailDates(startsAt, endsAt) {
+        const opts = { day: 'numeric', month: 'short', year: 'numeric' };
+        const startStr = new Date(startsAt).toLocaleDateString('en-GB', opts);
+        const endStr = new Date(endsAt).toLocaleDateString('en-GB', opts);
+        return `${startStr} – ${endStr}`;
+    }
+
+    function renderActiveTrails(trails) {
+        if (!Array.isArray(trails) || trails.length === 0) {
+            return `
+                <div class="placeholder-card" style="padding: 16px; margin-top: 14px; text-align: left;">
+                    <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #ffb703; margin-bottom: 6px;">
+                        🗺️ Active Trails
+                    </div>
+                    <div style="font-size: 13px; color: #8d99ae;">
+                        No active trails right now. Check back soon for new city mysteries!
+                    </div>
+                </div>
+            `;
+        }
+
+        const trailsHtml = trails.map(trail => {
+            const icon = trail.chest_icon || '🗝️';
+            const hasProgress = Number.isFinite(trail.totalKeys) && trail.totalKeys > 0;
+            const statusBadge = trail.isOpened
+                ? '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(46, 196, 182, 0.18); color: #2ec4b6;">COMPLETED</span>'
+                : hasProgress
+                    ? `<span style="font-size: 11px; font-weight: 700; color: #ffb703; white-space: nowrap;">🗝️ ${trail.foundKeys}/${trail.totalKeys}</span>`
+                    : '';
+
+            return `
+                <div style="
+                    padding: 12px;
+                    background: rgba(255, 255, 255, 0.04);
+                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    border-radius: 10px;
+                    margin-top: 10px;
+                ">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div style="font-size: 14px; font-weight: 700; color: #e0e1dd;">
+                            ${escapeHtml(icon)} ${escapeHtml(trail.title)}
+                        </div>
+                        ${statusBadge}
+                    </div>
+                    <div style="font-size: 12px; color: #38bdf8; margin-top: 3px;">
+                        📅 ${formatTrailDates(trail.starts_at, trail.ends_at)}
+                    </div>
+                    ${trail.description
+                        ? `<div style="font-size: 12px; color: #a8b2d1; margin-top: 6px; line-height: 1.4;">${escapeHtml(trail.description)}</div>`
+                        : ''}
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <div class="placeholder-card" style="padding: 18px; margin-top: 14px; text-align: left;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #ffb703;">
+                    🗺️ Active Trails
+                </div>
+                ${trailsHtml}
+            </div>
+        `;
+    }
+
+
     function renderPollChart(poll) {
         if (!poll || !Array.isArray(poll.results) || poll.results.length === 0) {
             return '';
@@ -166,6 +231,24 @@ window.BulletinUI = (function () {
         });
     }
 
+        async function fetchActiveTrails() {
+        const CM = window.CollectibleManager;
+        if (CM?.loadTrails && navigator.onLine) {
+            await CM.loadTrails();
+        }
+        if (CM?.getTrailChestProgress) {
+            return CM.getTrailChestProgress();
+        }
+        if (window.GameAPI?.getTrails) {
+            const payload = await window.GameAPI.getTrails();
+            const nowMs = Date.now();
+            return (payload.trails || []).filter(
+                t => Date.parse(t.starts_at) <= nowMs && Date.parse(t.ends_at) >= nowMs
+            );
+        }
+        return [];
+    }
+
 
     async function render() {
         const container = document.getElementById('bulletin-content');
@@ -178,9 +261,13 @@ window.BulletinUI = (function () {
             </div>
         `;
 
-        const scheduledDrops = window.CollectibleManager?.getUpcomingScheduledCollectibles
-            ? await window.CollectibleManager.getUpcomingScheduledCollectibles(3)
-            : [];
+        const [scheduledDrops, activeTrails] = await Promise.all([
+            window.CollectibleManager?.getUpcomingScheduledCollectibles
+                ? window.CollectibleManager.getUpcomingScheduledCollectibles(3)
+                : Promise.resolve([]),
+            fetchActiveTrails()
+        ]);
+
 
         try {
             if (!window.GameAPI || typeof window.GameAPI.getTodayBulletin !== 'function') {
@@ -207,6 +294,7 @@ window.BulletinUI = (function () {
                         ${bulletinHtml}
                     </div>
                 </div>
+                ${renderActiveTrails(activeTrails)}
                 ${renderScheduledCollectibles(scheduledDrops)}
                 ${renderPollChart(data?.last_week_poll)}
             `;
@@ -227,8 +315,10 @@ window.BulletinUI = (function () {
                             : escapeHtml(err?.message || 'Could not load dispatch right now.')}
                     </div>
                 </div>
+                ${renderActiveTrails(activeTrails)}
                 ${renderScheduledCollectibles(scheduledDrops)}
             `;
+
             bindScheduledCardClicks(container);
         }
 
