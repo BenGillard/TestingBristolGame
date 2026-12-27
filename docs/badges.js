@@ -88,7 +88,7 @@ window.BadgesUI = (function () {
         {
             id: 'streak_7',
             icon: '🎈',
-            title: 'A week in Bristol`',
+            title: 'A week in Bristol',
             desc: 'Reach a 7-day check-in streak.',
             progress: (s) => ({ current: Math.min(s.streak, 7), target: 7 }),
             check: (s) => s.streak >= 7
@@ -96,7 +96,7 @@ window.BadgesUI = (function () {
         {
             id: 'streak_31',
             icon: '✈️',
-            title: 'A month in Bristol`',
+            title: 'A month in Bristol',
             desc: 'Reach a 31-day check-in streak.',
             progress: (s) => ({ current: Math.min(s.streak, 31), target: 31 }),
             check: (s) => s.streak >= 31
@@ -104,7 +104,7 @@ window.BadgesUI = (function () {
         {
             id: 'streak_365',
             icon: '🚀',
-            title: 'A year in Bristol`',
+            title: 'A year in Bristol',
             desc: 'Reach a 365-day check-in streak.',
             progress: (s) => ({ current: Math.min(s.streak, 365), target: 365 }),
             check: (s) => s.streak >= 365
@@ -284,7 +284,7 @@ window.BadgesUI = (function () {
             currentResources,
             totalCraftedItems,
             discoveredCount: discovered.length,
-            genprogress,
+            genProgress,
             streak: dailies.streak || 0,
             isResident: Boolean(profile.isResident),
             trailsCompleted
@@ -396,7 +396,7 @@ window.BadgesUI = (function () {
                         const barColor = isUnlocked ? '#2ec4b6' : '#ffb703';
 
                         return `
-                            <div class="inv-box ${isUnlocked ? 'discovered-box' : 'unknown-box'}" style="display: flex; flex-direction: column; justify-content: space-between; style="position: relative;">
+                            <div class="inv-box ${isUnlocked ? 'discovered-box' : 'unknown-box'}" style="display: flex; flex-direction: column; justify-content: space-between; position: relative;">
 
                             ${isUnlocked ? `
                                 <button type="button"
@@ -462,8 +462,8 @@ window.BadgesUI = (function () {
         });
     }
 
-    ['gameProgressUpdated', 'inventorySynced', 'profileUpdated'].forEach(evt => {
-        window.addEventListener(evt, evaluateAndNotify);
+    ['gameProgressUpdated', 'inventorySynced', 'profileUpdated', 'catalogLoaded'].forEach(evt => {
+    window.addEventListener(evt, evaluateAndNotify);
     });
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -480,10 +480,6 @@ window.BadgesUI = (function () {
         getUnlockedIds,
         getStats: gatherStats
     };
-
-    ['gameProgressUpdated', 'inventorySynced', 'profileUpdated', 'catalogLoaded'].forEach(evt => {
-    window.addEventListener(evt, evaluateAndNotify);
-    });
 
 })();
 
