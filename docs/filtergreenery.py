@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 BOUNDARY_PATH = Path("assets/bs_outer_boundary.geojson")
-GREENERY_PATH = Path("assets/bs_greenery.geojson")
+GREENERY_PATH = Path("assets/bs_libraries.geojson")
 
 
 def extract_rings(geom):

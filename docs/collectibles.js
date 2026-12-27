@@ -47,8 +47,9 @@ window.CollectibleManager = (function() {
         stone: { label: "Stone", icon: "🪨", color: "#94a3b8" },
         wood:  { label: "Wood",  icon: "🪵", color: "#d97706" },
         water: { label: "Water", icon: "💧", color: "#38bdf8" },
-        metal: { label: "Metal", icon: "⚙️", color: "#e2e8f0" }
-    };
+        metal: { label: "Metal", icon: "⚙️", color: "#e2e8f0" },
+        paper: { label: "Paper", icon: "📜", color: "#f4a261" }
+        };
 
     // Keep RESOURCE_STYLES in sync if Gen 1 names/icons are updated in Supabase
     function rebuildStyleMap() {
@@ -518,6 +519,40 @@ window.CollectibleManager = (function() {
         }
     }
 
+    async function loadLibraryCollectibles(geoJsonUrl) {
+        try {
+            const response = await fetch(geoJsonUrl);
+            if (!response.ok) return;
+            const geojson = await response.json();
+
+            const libraryNodes = (geojson.features || [])
+                .filter(f => f.geometry?.type === "Point")
+                .map((feature, idx) => {
+                    const props = feature.properties || {};
+                    const [lng, lat] = feature.geometry.coordinates;
+                    const rawId = props["@id"] || feature.id || idx + 1;
+                    return {
+                        id: `library-${String(rawId).replace(/[^a-zA-Z0-9_-]/g, "-")}`,
+                        name: props.name || props.alt_name || "Library Cache",
+                        lat: lat,
+                        lng: lng,
+                        type: "paper",
+                        tier: "global",
+                        isLandmark: true,
+                        isLibrary: true,
+                        funFact: props.description || "",
+                        attribution: "OpenStreetMap"
+                    };
+                });
+
+            GLOBAL_COLLECTIBLES.push(...libraryNodes);
+            window.dispatchEvent(new Event('osmCollectiblesLoaded'));
+        } catch (error) {
+            console.error("Failed to load library GeoJSON:", error);
+        }
+    }
+
+
     async function loadOsmCollectibles(geoJsonUrl) {
         try {
             const response = await fetch(geoJsonUrl);
@@ -719,6 +754,7 @@ window.CollectibleManager = (function() {
     loadCatalog();
     loadLandmarkCollectibles("assets/bs_landmarks.geojson");
     loadOsmCollectibles("assets/bs_greenery.geojson");
+    loadLibraryCollectibles("assets/bs_libraries.geojson");
     loadScheduledCollectibles();
     loadTrails();
 

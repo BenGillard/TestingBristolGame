@@ -451,6 +451,9 @@ function buildNodePopupHtml(node) {
     if (node.isGreenery) {
         return `<b>🪵 Wood Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>`;
     }
+    if (node.isLibrary) {
+        return `<b>📜 Paper Cache</b><br>${node.name}<br><i>Walk within 25m to claim!</i>`;
+    }
     if (node.isScheduled) {
         return `<b>⏰ Timed Event Cache</b><br>${node.name}<br><small>${node.scheduleLabel}</small><br><i>Walk within 25m to claim!</i>`;
     }
@@ -500,6 +503,8 @@ function renderAllNodes() {
             centerEmoji = '🪵';
         } else if (node.isLandmark) {
             centerEmoji = '🏛️';
+        } else if (node.isLibrary) {
+            centerEmoji = '📜';
         } else if (node.isScheduled) {
             strokeColor = '#ec4899';
             fillColor = '#ec4899';
@@ -609,6 +614,8 @@ function renderAllNodes() {
                 claimBtn.textContent = `Claim Trail Key`;
             } else if (closest.isGreenery) {
                 claimBtn.textContent = `Claim Wood Cache`;
+            } else if (closest.isLibrary) {
+                claimBtn.textContent = `Claim Paper Cache`;
             } else {
                 claimBtn.textContent = `Claim Mystery Cache`;
             }

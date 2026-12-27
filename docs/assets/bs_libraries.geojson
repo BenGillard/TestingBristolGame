@@ -1,0 +1,1492 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-12-27T15:41:45Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/22751064",
+      "properties": {
+        "@id": "way/22751064",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS1 5TL",
+        "addr:street": "Deanery Road",
+        "addr:suburb": "City Centre",
+        "amenity": "library",
+        "building": "civic",
+        "check_date": "2026-09-28",
+        "layer": "1",
+        "listed_status": "Grade I",
+        "name": "Central Library",
+        "opening_hours": "Mo,We,Fr 09:30-17:00; Tu,Th 09:30-19:00; Sa 10:00-17:00; Su 13:00-17:00",
+        "operator": "Bristol City Council",
+        "ref:GB:nhle": "1202131",
+        "twitter": "BristolLibrary",
+        "website": "https://www.bristol.gov.uk/residents/libraries-and-archives/central-library",
+        "wikidata": "Q4968840",
+        "wikipedia": "en:Bristol Central Library",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6024434,
+          51.4514717
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/24389418",
+      "properties": {
+        "@id": "way/24389418",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS5 8AL",
+        "addr:street": "Church Road",
+        "amenity": "library",
+        "building": "public",
+        "check_date:opening_hours": "2026-01-21",
+        "name": "St George Library",
+        "opening_hours": "Mo 15:00-19:00; Tu,Th 10:00-14:00; We,Fr 13:00-17:00; Sa 11:00-17:00; PH off|| Mo-Sa 08:00-19:00 open \"Registered users only\"; Su 13:00-17:00 open \"Registered users only\"",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "ref:GB:uprn": "91711",
+        "wikidata": "Q55173359",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5442577,
+          51.4604934
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/36991100",
+      "properties": {
+        "@id": "way/36991100",
+        "addr:city": "Bristol",
+        "addr:country": "GB",
+        "addr:housename": "Arts & Social Sciences Library",
+        "addr:postcode": "BS8 1TJ",
+        "addr:street": "Tyndall Avenue",
+        "amenity": "library",
+        "building": "university",
+        "building:levels": "3",
+        "check_date": "2026-01-17",
+        "name": "Arts & Social Sciences Library",
+        "opening_hours": "24/7",
+        "operator": "University of Bristol",
+        "phone": "+44 117 9288000",
+        "website": "https://www.bris.ac.uk/library/",
+        "wheelchair": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6016131,
+          51.4596095
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/37084965",
+      "properties": {
+        "@id": "way/37084965",
+        "addr:street": "Buckingham Gardens",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Downend Library",
+        "wikidata": "Q55184083",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.4991931,
+          51.4883496
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/87324652",
+      "properties": {
+        "@id": "way/87324652",
+        "addr:city": "Bristol",
+        "addr:housenumber": "13",
+        "addr:postcode": "BS8 4BX",
+        "addr:street": "Princess Victoria Street",
+        "amenity": "library",
+        "building": "yes",
+        "check_date": "2024-12-15",
+        "email": "clifton.library@bristol.gov.uk",
+        "name": "Clifton Library",
+        "old_name": "Christ Church Schools",
+        "opening_hours": "Mo,Fr 10:00-14:00; Tu,Th,Sa 13:00-17:00",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "phone": "+44 117 9038572",
+        "ref:GB:uprn": "103650;103836",
+        "website": "https://www.bristol.gov.uk/LibraryViewer?XSL=library&LibraryId=14",
+        "wikidata": "Q26498061",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6196917,
+          51.4545968
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/87324654",
+      "properties": {
+        "@id": "way/87324654",
+        "addr:city": "Bristol",
+        "addr:housename": "Redland Library",
+        "addr:postcode": "BS8 2PY",
+        "addr:street": "Whiteladies Road",
+        "amenity": "library",
+        "building": "civic",
+        "name": "Redland Library",
+        "opening_hours": "Tu,Th,Fr,Sa 11:00-17:00; We 11:00-19:00",
+        "operator": "Bristol City Council",
+        "phone": "+44 117 9038549",
+        "postal_code": "BS8 2PY",
+        "ref:GB:uprn": "76586;10091761990",
+        "website": "https://www.bristol.gov.uk/libraries-archives/library-finder/-/journal_content/56/20195/LIBRARY-UPRN-000000076586/LIBRARY-DISPLAY",
+        "wikidata": "Q55173354",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6107419,
+          51.4653163
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/101513975",
+      "properties": {
+        "@id": "way/101513975",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS34 7BR",
+        "amenity": "library",
+        "building": "library",
+        "name": "Filton Library",
+        "opening_hours": "Mo,We,Th 10:00-17:00; Sa 10:00-13:00",
+        "ref:GB:uprn": "506202",
+        "source:name": "local_knowledge",
+        "source:outline": "Bing",
+        "toilets:wheelchair": "yes",
+        "wheelchair": "yes",
+        "wheelchair:description": "May have to request key to toilet",
+        "wikidata": "Q55184087",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5741524,
+          51.5089771
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/113617505",
+      "properties": {
+        "@id": "way/113617505",
+        "amenity": "library",
+        "building": "library",
+        "name": "Thornbury Library",
+        "postal_code": "BS35 2AA",
+        "ref:GB:uprn": "570057",
+        "source:outline": "Bing",
+        "wikidata": "Q55184096",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5247057,
+          51.607283
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/121022844",
+      "properties": {
+        "@id": "way/121022844",
+        "addr:housename": "Old Grammar School Rooms",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Chipping Sodbury Library",
+        "source:outline": "Bing",
+        "wikidata": "Q55184076",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.3944666,
+          51.5377888
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/148960533",
+      "properties": {
+        "@id": "way/148960533",
+        "addr:city": "Yate",
+        "addr:housenumber": "44",
+        "addr:postcode": "BS37 4AX",
+        "addr:street": "West Walk",
+        "amenity": "library",
+        "building": "library",
+        "name": "Yate Library",
+        "opening_hours": "Mo,Tu,Th,Fr 10:00-17:30; Sa 09:00-14:00",
+        "ref:GB:uprn": "635615",
+        "source": "survey",
+        "source:outline": "Bing",
+        "wikidata": "Q55184099",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.4150005,
+          51.5401236
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/167187923",
+      "properties": {
+        "@id": "way/167187923",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS15 3EJ",
+        "addr:street": "High Street",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Hanham Library",
+        "ref:GB:uprn": "516048",
+        "source:outline": "Bing",
+        "wheelchair": "yes",
+        "wikidata": "Q55184089",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.51392,
+          51.4479422
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/185891899",
+      "properties": {
+        "@id": "way/185891899",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS30 8EN",
+        "addr:street": "School Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Cadbury Heath Libary",
+        "ref:GB:uprn": "540375",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.4848779,
+          51.4457168
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/202520238",
+      "properties": {
+        "@id": "way/202520238",
+        "addr:city": "Patchway",
+        "addr:postcode": "BS34 5PE",
+        "addr:street": "Rodway Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Patchway Library",
+        "wikidata": "Q55184092",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5766772,
+          51.5311665
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/217960633",
+      "properties": {
+        "@id": "way/217960633",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS16 7AP",
+        "addr:street": "Emerson Way",
+        "amenity": "library",
+        "building": "civic",
+        "name": "Emersons Green Library",
+        "opening_hours": "Tu,Th,Fr 10:00-17:30; Sa 09:30-13:00",
+        "ref:GB:uprn": "648355",
+        "wikidata": "Q55184085",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.4753525,
+          51.4922737
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/249195903",
+      "properties": {
+        "@id": "way/249195903",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS9 4HP",
+        "addr:street": "Northumbria Drive",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Henleaze Library",
+        "opening_hours": "Mo,Tu,Th 11:00-17:00; We,Fr 13:00-19:00; Sa 10:00-17:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "260189",
+        "wikidata": "Q55173338",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6117837,
+          51.4807438
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/261453983",
+      "properties": {
+        "@id": "way/261453983",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS9 3JZ",
+        "addr:street": "Falcondale Road",
+        "amenity": "library",
+        "building": "yes",
+        "check_date:opening_hours": "2026-01-21",
+        "name": "Westbury Library",
+        "opening_hours": "Mo 14:00-19:00; Tu-Sa 11:00-16:00; PH off || Mo-Sa 08:00-19:00 open \"Registered users only\"; Su 13:00-17:00 open \"Registered users only\"",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "ref:GB:uprn": "21923",
+        "website": "https://www.bristol.gov.uk/residents/libraries-and-archives/find-a-library/library-finder/library?id=25",
+        "wikidata": "Q55173365",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6222956,
+          51.4927069
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/261969053",
+      "properties": {
+        "@id": "way/261969053",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS9 2NA",
+        "addr:street": "Sylvan Way",
+        "amenity": "library",
+        "building": "yes",
+        "check_date:opening_hours": "2026-09-03",
+        "name": "Sea Mills Library",
+        "opening_hours": "Mo,Tu 10:00-14:00; We,Th 13:00-17:00; Fr,Sa 10:00-15:00; Su off",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "23541",
+        "wheelchair": "yes",
+        "wikidata": "Q55173356",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6492084,
+          51.4913808
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/297966764",
+      "properties": {
+        "@id": "way/297966764",
+        "amenity": "library",
+        "building": "civic",
+        "name": "Winscombe Library",
+        "opening_hours": "Tu 10:00-12:30,13:30-17:00; Th 10:00-12:30,13:30-17:00; Fr 10:00-12:30,13:30-18:00; Sa 10:00-12:30",
+        "wikidata": "Q55163609",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.8327614,
+          51.3142727
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/321164686",
+      "properties": {
+        "@id": "way/321164686",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS16 3HL",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Fishponds Library",
+        "opening_hours": "Mo,Tu,Fr,Sa 10:00-17:00; Th 11:00-19:00",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "wikidata": "Q55173330",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5331165,
+          51.4775811
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/338067610",
+      "properties": {
+        "@id": "way/338067610",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS10 7DR",
+        "addr:street": "Crow Lane",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Henbury Library",
+        "opening_hours": "Mo,Fr,Sa 11:00-17:00; We 11:00-19:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "3424",
+        "wikidata": "Q55173337",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6194685,
+          51.5096916
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/364501938",
+      "properties": {
+        "@id": "way/364501938",
+        "addr:city": "Bristol",
+        "addr:housename": "J3",
+        "addr:postcode": "BS5 0FJ",
+        "addr:street": "Baptist Mills Court",
+        "addr:suburb": "Easton",
+        "amenity": "library",
+        "building": "public",
+        "building:levels": "3",
+        "name": "Junction 3 Library & Learning Centre",
+        "opening_hours": "Mo, We 13:00-19:00; Tu, Fr 11:00-17:00; Sa 10:00-17:00",
+        "website": "https://www.bristol.gov.uk/residents/libraries-and-archives/find-a-library/library-finder/library?id=14",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5729925,
+          51.4659578
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/372131573",
+      "properties": {
+        "@id": "way/372131573",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS11 9EN",
+        "addr:street": "Avonmouth Road",
+        "amenity": "library",
+        "building": "library",
+        "building:material": "brick",
+        "name": "Avonmouth Library & Community Centre",
+        "opening_hours": "Mo,We,Sa 10:00-14:00; Tu,Fr 13:00-17:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "10908;275734",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6984159,
+          51.5001309
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/374550927",
+      "properties": {
+        "@id": "way/374550927",
+        "addr:city": "Bishop Sutton",
+        "addr:postcode": "BS39 5UU",
+        "addr:street": "The Street",
+        "amenity": "library",
+        "name": "Chew Valley Library",
+        "website": "https://chewvalleylibrary.org.uk/",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5940053,
+          51.3361132
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/400557221",
+      "properties": {
+        "@id": "way/400557221",
+        "addr:city": "Weston-super-Mare",
+        "addr:postcode": "BS24 7DX",
+        "addr:street": "Highlands Lane",
+        "amenity": "library",
+        "building": "yes",
+        "ref:GB:uprn": "24122397",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.9152106,
+          51.3528035
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/402271431",
+      "properties": {
+        "@id": "way/402271431",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS3 5LG",
+        "addr:street": "Marksbury Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Marksbury Road Library",
+        "opening_hours": "Tu,Th 10:00-17:00; Sa 11:00-17:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "136944",
+        "wikidata": "Q55173351",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6023135,
+          51.433763
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/402537752",
+      "properties": {
+        "@id": "way/402537752",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS13 7LN",
+        "addr:street": "Bishopsworth Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Bishopsworth Library",
+        "opening_hours": "Mo,Fr 10:00-17:00; We,Sa 11:00-17:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "253118",
+        "wikidata": "Q55173327",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6169151,
+          51.4190092
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/436090710",
+      "properties": {
+        "@id": "way/436090710",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS14 0SX",
+        "addr:street": "Oatlands Avenue",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Whitchurch Library",
+        "opening_hours": "Mo,We,Fr 13:00-17:00; Tu,Sa 10:00-14:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "276047",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5718489,
+          51.4140149
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/446859035",
+      "properties": {
+        "@id": "way/446859035",
+        "addr:city": "Clevedon",
+        "addr:postcode": "BS21 6NN",
+        "addr:street": "Old Church Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Clevedon Library",
+        "operator": "North Somerset Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q17016922",
+        "wikidata": "Q55163602",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.8550977,
+          51.4361752
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/469255576",
+      "properties": {
+        "@id": "way/469255576",
+        "addr:city": "Bristol",
+        "addr:housename": "St Peter's Court",
+        "addr:postcode": "BS3 4AQ",
+        "addr:street": "Bedminster Parade",
+        "addr:unit": "4",
+        "amenity": "library",
+        "building": "yes",
+        "check_date": "2026-12-03",
+        "name": "Bedminster Library",
+        "opening_hours": "Mo,We 10:00-19:00; Th-Sa 10:00-17:00",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "ref:GB:uprn": "116086",
+        "wikidata": "Q26499549",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.59365,
+          51.4443032
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/469269515",
+      "properties": {
+        "@id": "node/469269515",
+        "amenity": "library",
+        "name": "Yatton Library",
+        "wikidata": "Q55163611"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.8180473,
+          51.3864045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/505360923",
+      "properties": {
+        "@id": "way/505360923",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Bishopston Library",
+        "opening_hours": "We-Sa 11:00-17:00; Mo 13:00-19:00",
+        "operator": "Bristol City Council",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5914691,
+          51.47514
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/513071666",
+      "properties": {
+        "@id": "way/513071666",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS36 1LA",
+        "addr:street": "Flaxpits Lane",
+        "amenity": "library",
+        "building": "yes",
+        "check_date": "2026-12-21",
+        "internet_access": "terminal",
+        "name": "Winterbourne Library",
+        "opening_hours": "Tu,We,Fr 10:00-17:00; Sa 09:30-12:30",
+        "ref:GB:uprn": "572783",
+        "wikidata": "Q55184097",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5046459,
+          51.5224303
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/554522068",
+      "properties": {
+        "@id": "way/554522068",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS16 5FG",
+        "addr:street": "Broad Street",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Staple Hill Library",
+        "ref:GB:uprn": "661178",
+        "wikidata": "Q55184094",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5040175,
+          51.481141
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/620698530",
+      "properties": {
+        "@id": "way/620698530",
+        "addr:city": "Bristol",
+        "addr:housenumber": "478a",
+        "addr:postcode": "BS31 3DJ",
+        "addr:street": "Bath Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Saltford Community Library",
+        "website": "http://www.bathnes.gov.uk/services/libraries-and-archives/library-locations-opening-times-and-information/library-locations-an#Sal",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.4584919,
+          51.401919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/630374553",
+      "properties": {
+        "@id": "way/630374553",
+        "addr:housenumber": "1",
+        "addr:postcode": "BS32 9BS",
+        "addr:street": "Fiddlers Wood Lane",
+        "amenity": "library",
+        "building": "yes",
+        "email": "Bradleystoke.Library@southglos.gov.uk",
+        "internet_access": "wlan",
+        "name": "Bradley Stoke Library",
+        "opening_hours": "Mo-Tu,Th-Fr 10:00-17:00; Sa 09:30-12:30",
+        "phone": "+44 1454 868006",
+        "website": "https://beta.southglos.gov.uk/bradley-stoke-library",
+        "wikidata": "Q55184069",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.545267,
+          51.5357786
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/636647150",
+      "properties": {
+        "@id": "way/636647150",
+        "access:conditional": "members @ (08:00-09:30, Mo,Su 09:30-20:00, Tu 18:15-20:00, We-Fr 17:15-20:00, Sa 13:15-20:00)",
+        "addr:city": "Bristol",
+        "addr:housenumber": "6-8",
+        "addr:postcode": "BS48 1RH",
+        "addr:street": "Colliers Walk",
+        "amenity": "library",
+        "authentication:membership_card:conditional": "yes @ (08:00-09:30, Mo,Su 09:30-20:00, Tu 18:15-20:00, We-Fr 17:15-20:00, Sa 13:15-20:00)",
+        "building": "retail",
+        "name": "Nailsea Library",
+        "opening_hours": "Tu 09:30-18:00; Tu[3] 10:00-18:00; We-Fr 09:30-17:00; Sa 09:30-13:00 || 08:00-09:30 \"extended access\" || Mo,Su 09:30-20:00 \"extended access\" || Tu 18:15-20:00 \"extended access\" || We-Fr 17:15-20:00 \"extended access\" || Sa 13:15-20:00 \"extended access\"",
+        "self_service:conditional": "only @ (08:00-09:30, Mo,Su 09:30-20:00, Tu 18:15-20:00, We-Fr 17:15-20:00, Sa 13:15-20:00)",
+        "wheelchair": "yes",
+        "wikidata": "Q55163606",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7594722,
+          51.4327941
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/648513219",
+      "properties": {
+        "@id": "way/648513219",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS7 0BD",
+        "addr:street": "Filton Avenue",
+        "amenity": "library",
+        "building": "public",
+        "name": "Horfield Library",
+        "opening_hours": "Mo,Tu 11:00-17:00; Th,Sa 10:00-17:00",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "wikidata": "Q55173341",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.57402,
+          51.4947322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/663941976",
+      "properties": {
+        "@id": "way/663941976",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS14 8PL",
+        "addr:street": "Stockwood Road",
+        "addr:suburb": "Stockwood",
+        "amenity": "library",
+        "building": "yes",
+        "building:levels": "1",
+        "check_date:opening_hours": "2026-01-21",
+        "name": "Stockwood Library",
+        "opening_hours": "Mo,Tu,Th 13:00-17:00; We,Fr 10:00-14:00; Sa 11:00-17:00; PH off || Mo-Sa 08:00-19:00 open \"Registered users only\"; Su 13:00-17:00 open \"Registered users only\"",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "ref:GB:uprn": "159907",
+        "wikidata": "Q55173363",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5471347,
+          51.412698
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/670069610",
+      "properties": {
+        "@id": "way/670069610",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS16 4HL",
+        "addr:street": "Summerleaze",
+        "amenity": "library",
+        "building": "public",
+        "name": "Hillfields Library",
+        "opening_hours": "Tu,We 10:00-17:00; Sa 11:00-17:00",
+        "operator": "Bristol City Council",
+        "operator:type": "government",
+        "operator:wikidata": "Q16953796",
+        "ref:GB:uprn": "55729",
+        "source:addr:postcode": "ONSUD;OS Open UPRN",
+        "wikidata": "Q55173340",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5164547,
+          51.4745765
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/672259786",
+      "properties": {
+        "@id": "way/672259786",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS13 0BE",
+        "amenity": "library",
+        "building": "public",
+        "building:levels": "1",
+        "name": "Hartcliffe Library",
+        "opening_hours": "Mo,Th,Fr 13:00-17:00; We 10:00-14:00",
+        "operator": "Bristol City Council",
+        "ref:GB:uprn": "326327;346167;346166;346169;346168;346165;349264;370020;346164;370021;169496;309574;362941",
+        "wikidata": "Q55173333",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5982909,
+          51.4046348
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/682973209",
+      "properties": {
+        "@id": "way/682973209",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS20 0AT",
+        "amenity": "library",
+        "indoor": "room",
+        "level": "0",
+        "name": "Pill Library & Childrens' Centre",
+        "room": "library",
+        "wikidata": "Q55163607",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6851099,
+          51.4804305
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/864579198",
+      "properties": {
+        "@id": "way/864579198",
+        "addr:city": "Weston-super-Mare",
+        "addr:postcode": "BS22 6HN",
+        "addr:street": "Mendip Avenue",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Worle Childrens Centre and Library",
+        "operator": "North Somerset Council",
+        "operator:type": "government",
+        "ref:GB:uprn": "24125434",
+        "wikidata": "Q55163610",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.9287802,
+          51.3591412
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/893661396",
+      "properties": {
+        "@id": "way/893661396",
+        "amenity": "library",
+        "building": "yes",
+        "check_date": "2024-11-10",
+        "name": "Wick Road Library",
+        "opening_hours": "Tu,We,Fr 10:00-17:00; Sa 11:00-17:00",
+        "operator": "Bristol City Council",
+        "wikidata": "Q55173367",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5516659,
+          51.4393384
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1003888135",
+      "properties": {
+        "@id": "way/1003888135",
+        "addr:city": "Bristol",
+        "addr:postcode": "BS49 5DX",
+        "addr:street": "Station Road",
+        "amenity": "library",
+        "building": "yes",
+        "name": "Congresbury Community Library",
+        "ref:GB:uprn": "24141134",
+        "wikidata": "Q55163603",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.812043,
+          51.3709716
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1145424862",
+      "properties": {
+        "@id": "way/1145424862",
+        "addr:city": "Bristol",
+        "addr:housename": "Horatio House",
+        "addr:postcode": "BS20 7AL",
+        "addr:street": "Harbour Road",
+        "addr:town": "Portishead",
+        "amenity": "library",
+        "building": "civic",
+        "layer": "0",
+        "name": "Portishead Library",
+        "opening_hours": "Mo-Fr 09:30-17:00; Sa 09:30-13:00",
+        "wikidata": "Q55163608",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7670105,
+          51.4858828
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1221592373",
+      "properties": {
+        "@id": "way/1221592373",
+        "addr:city": "Clevedon",
+        "addr:housename": "Clevedon School",
+        "addr:postcode": "BS21 6AH",
+        "addr:street": "Valley Road",
+        "amenity": "library",
+        "building": "school",
+        "name": "Xenia",
+        "operator": "Clevedon School",
+        "operator:type": "school",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.842754,
+          51.4469868
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1311796363",
+      "properties": {
+        "@id": "node/1311796363",
+        "amenity": "library",
+        "name": "Knowle Library",
+        "opening_hours": "Mo 13:00-17:00; Tu,Fr 11:00-17:00; Th 11:00-19:00; Sa 10:00-17:00",
+        "operator": "Bristol City Council",
+        "source": "local_knowledge",
+        "wikidata": "Q55173345"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5670775,
+          51.434473
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1339617604",
+      "properties": {
+        "@id": "way/1339617604",
+        "amenity": "library",
+        "building": "university",
+        "name": "D",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5439827,
+          51.4840103
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2622814308",
+      "properties": {
+        "@id": "node/2622814308",
+        "amenity": "library",
+        "name": "Queen's Building Library",
+        "website": "https://www.bris.ac.uk/library/study/libraries/queenslibrary/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6019837,
+          51.4563453
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2622814311",
+      "properties": {
+        "@id": "node/2622814311",
+        "amenity": "library",
+        "level": "2",
+        "name": "Chemistry Library",
+        "opening_hours": "Mo-Fr 09:00-19:00",
+        "website": "https://www.bris.ac.uk/library/study/libraries/chemlibrary/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6002283,
+          51.4565374
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2622814315",
+      "properties": {
+        "@id": "node/2622814315",
+        "addr:housename": "Wills Memorial Building",
+        "addr:street": "Queen's Road",
+        "amenity": "library",
+        "check_date": "2026-08-16",
+        "name": "Wills Memorial Library",
+        "operator": "University of Bristol",
+        "website": "https://www.bris.ac.uk/library/study/libraries/willslibrary/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6037249,
+          51.4562824
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2655179927",
+      "properties": {
+        "@id": "node/2655179927",
+        "amenity": "library",
+        "source": "Survey"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.8660428,
+          51.3284715
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2710150090",
+      "properties": {
+        "@id": "node/2710150090",
+        "amenity": "library",
+        "name": "Aston Collection",
+        "operator": "Archaeology & Anthropology Department"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.6034716,
+          51.4578213
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2727757037",
+      "properties": {
+        "@id": "node/2727757037",
+        "amenity": "library",
+        "name": "Shirehampton Library",
+        "opening_hours": "Mo,We,Fr 13:00-17:00; Th,Sa 10:00-14:00",
+        "operator": "Bristol City Council",
+        "wikidata": "Q26498189"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.675692,
+          51.4868545
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3298604624",
+      "properties": {
+        "@id": "node/3298604624",
+        "amenity": "library",
+        "digital_access": "computer;printer",
+        "digital_access:membership": "yes",
+        "internet_access": "wlan",
+        "name": "Keynsham Library",
+        "toilets:wheelchair": "yes",
+        "wheelchair": "yes",
+        "wikidata": "Q55163410"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.4976006,
+          51.4139957
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4747231328",
+      "properties": {
+        "@id": "node/4747231328",
+        "addr:city": "Paulton",
+        "addr:housenumber": "1-2",
+        "addr:postcode": "BS39 7QG",
+        "addr:street": "Hill Court",
+        "amenity": "library",
+        "internet_access": "yes",
+        "internet_access:fee": "no",
+        "name": "The Hub",
+        "opening_hours": "Mo,Tu,Th,Fr 09:30-16:30; We 09:30-16:00; Sa 09:30-12:30",
+        "operator": "Bath and North East Somerset Council"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5019186,
+          51.3068092
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5578479141",
+      "properties": {
+        "@id": "node/5578479141",
+        "amenity": "library",
+        "internet_access": "yes",
+        "internet_access:ssid": "eduroam",
+        "name": "Frenchay Campus Library",
+        "opening_hours": "24/7",
+        "operator": "University of the West of England",
+        "operator:type": "university"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5487327,
+          51.4999306
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/7600784787",
+      "properties": {
+        "@id": "node/7600784787",
+        "amenity": "library",
+        "fixme": "is in the town hall. More precise location needed",
+        "name": "Weston-super-Mare Town Library"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.9771568,
+          51.3456056
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11091817695",
+      "properties": {
+        "@id": "node/11091817695",
+        "addr:city": "Bristol",
+        "addr:housenumber": "256",
+        "addr:parentstreet": "Greystoke Avenue",
+        "addr:postcode": "BS10 6BQ",
+        "addr:substreet": "Southmead House",
+        "amenity": "library",
+        "name": "Southmead Library",
+        "opening_hours": "Tu,We,Sa 11:00-17:00; Fr 13:00-17:00",
+        "wikidata": "Q55173358"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5993771,
+          51.503426
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11393203769",
+      "properties": {
+        "@id": "node/11393203769",
+        "amenity": "library",
+        "changing_table": "no",
+        "wheelchair": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.910088,
+          51.3643602
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12694086565",
+      "properties": {
+        "@id": "node/12694086565",
+        "amenity": "library",
+        "name": "St Pauls Library",
+        "opening_hours": "Mo,Tu,Th 13:00-17:00; We 10:00-14:00; Sa 11:00-16:30",
+        "operator": "Bristol City Council",
+        "wikidata": "Q55173362"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5826006,
+          51.4641774
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/14015892626",
+      "properties": {
+        "@id": "node/14015892626",
+        "access": "customers",
+        "addr:city": "Weston-super-Mare",
+        "addr:housename": "Loxton Campus",
+        "addr:postcode": "BS23 4QU",
+        "addr:street": "Loxton Road",
+        "amenity": "library",
+        "internet_access": "wlan",
+        "internet_access:fee": "customers",
+        "name": "LibraryPlus",
+        "opening_hours": "Mo-Th 08:30-17:00, Fr 08:30-16:30",
+        "operator": "LibraryPlus",
+        "operator:type": "university"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.968895,
+          51.3243044
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/14212622512",
+      "properties": {
+        "@id": "node/14212622512",
+        "amenity": "library",
+        "name": "Ellwood Library"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.5858278,
+          51.4236054
+        ]
+      }
+    }
+  ]
+}
