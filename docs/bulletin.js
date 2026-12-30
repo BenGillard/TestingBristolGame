@@ -44,6 +44,61 @@ window.BulletinUI = (function () {
         return `${startStr} – ${endStr}`;
     }
 
+        function renderLeaderboardWinners(data) {
+        const weekly = data?.weekly_winners;
+        const monthly = data?.monthly_winners;
+        if (!weekly && !monthly) return '';
+
+        const renderBlock = (label, icon, accentColor, w) => {
+            if (!w) return '';
+            const isImg = w.top_player_avatar_type === 'image' || String(w.top_player_avatar || '').startsWith('data:image/');
+            const avatarHtml = w.top_player_avatar
+                ? (isImg
+                    ? `<img src="${escapeHtml(w.top_player_avatar)}" alt="" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;object-fit:cover;margin-right:4px;" />`
+                    : `${escapeHtml(w.top_player_avatar)} `)
+                : '🧭 ';
+
+            return `
+                <div style="
+                    padding: 12px;
+                    background: rgba(255, 255, 255, 0.04);
+                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    border-radius: 10px;
+                    margin-top: 10px;
+                ">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: ${accentColor};">
+                            ${icon} ${escapeHtml(label)}
+                        </span>
+                        <span style="font-size: 11px; color: #8d99ae;">${escapeHtml(w.period_label)}</span>
+                    </div>
+                    ${w.top_outcode ? `
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 6px;">
+                            <span style="color: #a8b2d1;">🏘️ Top Postcode: <strong style="color: #e0e1dd;">${escapeHtml(w.top_outcode)}</strong></span>
+                            <span style="color: ${accentColor}; font-weight: 700;">${Number(w.top_outcode_points).toLocaleString()} pts</span>
+                        </div>
+                    ` : ''}
+                    ${w.top_player_username ? `
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+                            <span style="color: #a8b2d1;">🧭 Top Explorer: <strong style="color: #e0e1dd;">${avatarHtml}${escapeHtml(w.top_player_username)}</strong></span>
+                            <span style="color: ${accentColor}; font-weight: 700;">${Number(w.top_player_points).toLocaleString()} pts</span>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        };
+
+        return `
+            <div class="placeholder-card" style="padding: 18px; margin-top: 14px; text-align: left;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #ffb703;">
+                    🏆 Hall of Fame — Recent Winners
+                </div>
+                ${renderBlock('Weekly Champions', '⭐', '#ffb703', weekly)}
+                ${renderBlock('Monthly Champions', '👑', '#4ad66d', monthly)}
+            </div>
+        `;
+    }
+
     function renderActiveTrails(trails) {
         if (!Array.isArray(trails) || trails.length === 0) {
             return `
@@ -294,10 +349,12 @@ window.BulletinUI = (function () {
                         ${bulletinHtml}
                     </div>
                 </div>
+                ${renderLeaderboardWinners(data)}
                 ${renderActiveTrails(activeTrails)}
                 ${renderScheduledCollectibles(scheduledDrops)}
                 ${renderPollChart(data?.last_week_poll)}
             `;
+
 
             bindScheduledCardClicks(container);
         } catch (err) {
