@@ -1,0 +1,281 @@
+-- ============================================================================
+-- LEADERBOARD RESETS, ARCHIVE SNAPSHOTS & BULLETIN RPC
+-- ============================================================================
+
+-- 1. Guard sync_local_inventory against negative deltas
+create or replace function sync_local_inventory(
+  p_items jsonb,
+  p_total_discovered int default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_item jsonb;
+  v_inv_sum int := 0;
+  v_final_total int := 0;
+  v_qty int;
+  v_discovered boolean;
+  v_prev_total int := 0;
+begin
+  if v_user_id is null then
+    raise exception 'Not authenticated.';
+  end if;
+
+  insert into profiles (id) values (v_user_id) on conflict do nothing;
+
+  select coalesce(total_discovered, 0) into v_prev_total
+  from profiles where id = v_user_id;
+
+  if p_items is not null and jsonb_typeof(p_items) = 'array' then
+    for v_item in select * from jsonb_array_elements(p_items)
+    loop
+      v_qty := coalesce((v_item->>'quantity')::int, 0);
+      v_discovered := coalesce((v_item->>'discovered_recipe')::boolean, false);
+
+      if (v_item->>'item_key') is not null and (v_qty > 0 or v_discovered) then
+        insert into inventory (user_id, item_key, quantity, discovered_recipe)
+        values (
+          v_user_id,
+          v_item->>'item_key',
+          greatest(v_qty, 0),
+          v_discovered
+        )
+        on conflict (user_id, item_key) do update set
+          quantity = greatest(inventory.quantity, excluded.quantity),
+          discovered_recipe = inventory.discovered_recipe or excluded.discovered_recipe;
+      end if;
+    end loop;
+  end if;
+
+  select coalesce(sum(i.quantity * coalesce(d.base_value, 1)), 0)::int
+  into v_inv_sum
+  from inventory i
+  left join collectible_definitions d on d.item_key = i.item_key
+  where i.user_id = v_user_id;
+
+  v_final_total := greatest(coalesce(p_total_discovered, 0), v_inv_sum);
+
+  if v_final_total > v_prev_total then
+    update profiles set
+      total_discovered = v_final_total,
+      weekly_discovered = weekly_discovered + (v_final_total - v_prev_total),
+      monthly_discovered = monthly_discovered + (v_final_total - v_prev_total),
+      updated_at = now()
+    where id = v_user_id;
+  end if;
+end;
+$$;
+
+-- 2. UK Midnight Cron Function (Archives Weekly & Monthly Winners Before Reset)
+create or replace function run_uk_leaderboard_resets()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uk_now timestamp := now() at time zone 'Europe/London';
+  v_uk_hour int := extract(hour from v_uk_now);
+  v_uk_dow int := extract(isodow from v_uk_now); -- 1 = Monday
+  v_uk_dom int := extract(day from v_uk_now);    -- 1 = 1st of month
+  v_prev_day date := (v_uk_now - interval '1 day')::date;
+
+  v_top_outcode text;
+  v_top_outcode_pts int;
+  v_top_user text;
+  v_top_avatar text;
+  v_top_avatar_type text;
+  v_top_user_outcode text;
+  v_top_user_pts int;
+begin
+  if v_uk_hour = 0 then
+    -- A. Weekly reset every Monday at 00:00 UK time
+    if v_uk_dow = 1 then
+      select outcode, weekly_points
+      into v_top_outcode, v_top_outcode_pts
+      from leaderboard_outcodes
+      where weekly_points > 0
+      order by weekly_points desc
+      limit 1;
+
+      select username, avatar, avatar_type, outcode, weekly_discovered
+      into v_top_user, v_top_avatar, v_top_avatar_type, v_top_user_outcode, v_top_user_pts
+      from leaderboard_individual
+      where weekly_discovered > 0
+      order by weekly_discovered desc
+      limit 1;
+
+      if v_top_outcode is not null or v_top_user is not null then
+        insert into leaderboard_winners_archive (
+          period_type, period_label, period_end_date,
+          top_outcode, top_outcode_points,
+          top_player_username, top_player_avatar, top_player_avatar_type,
+          top_player_outcode, top_player_points
+        )
+        values (
+          'weekly',
+          'Week ending ' || to_char(v_prev_day, 'DD Mon YYYY'),
+          v_prev_day,
+          v_top_outcode, coalesce(v_top_outcode_pts, 0),
+          v_top_user, v_top_avatar, coalesce(v_top_avatar_type, 'emoji'),
+          v_top_user_outcode, coalesce(v_top_user_pts, 0)
+        )
+        on conflict (period_type, period_end_date) do nothing;
+      end if;
+
+      update profiles set weekly_discovered = 0 where weekly_discovered > 0;
+    end if;
+
+    -- B. Monthly reset on the 1st of every month at 00:00 UK time
+    if v_uk_dom = 1 then
+      select outcode, monthly_points
+      into v_top_outcode, v_top_outcode_pts
+      from leaderboard_outcodes
+      where monthly_points > 0
+      order by monthly_points desc
+      limit 1;
+
+      select username, avatar, avatar_type, outcode, monthly_discovered
+      into v_top_user, v_top_avatar, v_top_avatar_type, v_top_user_outcode, v_top_user_pts
+      from leaderboard_individual
+      where monthly_discovered > 0
+      order by monthly_discovered desc
+      limit 1;
+
+      if v_top_outcode is not null or v_top_user is not null then
+        insert into leaderboard_winners_archive (
+          period_type, period_label, period_end_date,
+          top_outcode, top_outcode_points,
+          top_player_username, top_player_avatar, top_player_avatar_type,
+          top_player_outcode, top_player_points
+        )
+        values (
+          'monthly',
+          trim(to_char(v_prev_day, 'Month YYYY')),
+          v_prev_day,
+          v_top_outcode, coalesce(v_top_outcode_pts, 0),
+          v_top_user, v_top_avatar, coalesce(v_top_avatar_type, 'emoji'),
+          v_top_user_outcode, coalesce(v_top_user_pts, 0)
+        )
+        on conflict (period_type, period_end_date) do nothing;
+      end if;
+
+      update profiles set monthly_discovered = 0 where monthly_discovered > 0;
+    end if;
+  end if;
+end;
+$$;
+
+-- 3. Schedule Hourly Check (Idempotent)
+select cron.unschedule('uk-leaderboard-resets')
+where exists (
+  select 1 from cron.job where jobname = 'uk-leaderboard-resets'
+);
+
+select cron.schedule(
+  'uk-leaderboard-resets',
+  '0 * * * *',
+  $$select run_uk_leaderboard_resets();$$
+);
+
+-- 4. Bulletin RPC (Includes Rotating Dispatch, Last Week's Poll & Champions)
+create or replace function public.get_today_bulletin()
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  v_today date := (now() at time zone 'Europe/London')::date;
+  v_last_week date := (v_today - interval '7 days')::date;
+  v_cycle_day int := mod((v_today - date '2024-01-01'), 14);
+  v_bulletin record;
+  v_poll_question text;
+  v_poll_options jsonb;
+  v_poll_results jsonb := '[]'::jsonb;
+  v_total_votes bigint := 0;
+  v_last_week_poll jsonb := null;
+  v_weekly_winner jsonb := null;
+  v_monthly_winner jsonb := null;
+begin
+  select day_label, title, bulletin_html into v_bulletin
+  from bulletin_rotation
+  where cycle_day = v_cycle_day
+  limit 1;
+
+  select poll_question, poll_options
+  into v_poll_question, v_poll_options
+  from daily_schedule
+  where active_date = v_last_week
+  limit 1;
+
+  if v_poll_question is not null and v_poll_options is not null
+     and to_regclass('public.daily_poll_votes') is not null then
+    select count(*) into v_total_votes
+    from daily_poll_votes
+    where poll_date = v_last_week;
+
+    select coalesce(jsonb_agg(
+      jsonb_build_object(
+        'option', opt.val,
+        'votes', coalesce(pv.cnt, 0),
+        'percentage', case when v_total_votes > 0
+          then round((coalesce(pv.cnt, 0)::numeric / v_total_votes) * 100, 1)
+          else 0 end
+      )
+      order by opt.ord
+    ), '[]'::jsonb)
+    into v_poll_results
+    from jsonb_array_elements_text(v_poll_options) with ordinality as opt(val, ord)
+    left join (
+      select option_index, count(*) as cnt
+      from daily_poll_votes
+      where poll_date = v_last_week
+      group by option_index
+    ) pv on pv.option_index = (opt.ord - 1);
+  end if;
+
+  if v_total_votes > 0 then
+    v_last_week_poll := jsonb_build_object(
+      'poll_date', v_last_week,
+      'poll_question', v_poll_question,
+      'total_votes', v_total_votes,
+      'results', v_poll_results
+    );
+  elsif to_regclass('public.poll_results_archive') is not null then
+    select to_jsonb(p) into v_last_week_poll
+    from poll_results_archive p
+    where p.poll_date = v_last_week
+    limit 1;
+  end if;
+
+  select to_jsonb(w) into v_weekly_winner
+  from leaderboard_winners_archive w
+  where period_type = 'weekly'
+  order by period_end_date desc
+  limit 1;
+
+  select to_jsonb(w) into v_monthly_winner
+  from leaderboard_winners_archive w
+  where period_type = 'monthly'
+  order by period_end_date desc
+  limit 1;
+
+  return jsonb_build_object(
+    'active_date', v_today,
+    'cycle_day', v_cycle_day,
+    'day_label', coalesce(v_bulletin.day_label, to_char(v_today, 'FMDay')),
+    'title', coalesce(v_bulletin.title, 'Bristol Explorer Bulletin'),
+    'bulletin_html', coalesce(v_bulletin.bulletin_html, '<p style="margin:0; color:#a8b2d1;">No special announcements today. Happy exploring!</p>'),
+    'last_week_poll', v_last_week_poll,
+    'weekly_winners', v_weekly_winner,
+    'monthly_winners', v_monthly_winner
+  );
+end;
+$function$;
+
+notify pgrst, 'reload schema';
