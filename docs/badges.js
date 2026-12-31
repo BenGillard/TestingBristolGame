@@ -312,10 +312,25 @@ window.BadgesUI = (function () {
         window.GameAPI.syncUnlockedBadges([...unlocked]);
         }
 
+        if (newlyUnlocked.length > 0) {
+            localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...unlocked]));
+            newlyUnlocked.forEach(badge => {
+                enqueueToast(badge);
+                if (window.CollectibleManager?.setXp && window.CollectibleManager?.getXp) {
+                    window.CollectibleManager.setXp(window.CollectibleManager.getXp() + 10);
+                }
+                if (window.GameAPI?.claimBadgeXp) {
+                    window.GameAPI.claimBadgeXp(badge.id);
+                }
+            });
+        }
+
+
         const container = document.getElementById('badges-content');
         if (container && container.offsetParent !== null) {
             render();
         }
+
     }
 
     function setFilter(filter) {

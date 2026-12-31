@@ -370,7 +370,9 @@ window.InventoryUI = (function() {
 
             ${generationSectionsHtml}
             ${uniqueSectionHtml}
+            ${trailChestsHtml}
             ${completedTrailsHtml}
+
         `;
 
         bindEvents();

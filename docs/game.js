@@ -220,6 +220,29 @@ function requestCompassAccess() {
     }
 }
 
+function updateMapLevelBadge() {
+    const profileBtn = document.getElementById('profile-btn'); // adjust to your profile button ID
+    if (!profileBtn) return;
+
+    let badge = document.getElementById('map-level-badge');
+    if (!badge) {
+        profileBtn.style.position = 'relative';
+        badge = document.createElement('span');
+        badge.id = 'map-level-badge';
+        badge.style.cssText = `
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            background: #ffb703; color: #0d1b2a; font-size: 10px; font-weight: 800;
+            padding: 1px 6px; border-radius: 999px; border: 1.5px solid #0d1b2a;
+            line-height: 1.2; white-space: nowrap; pointer-events: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        `;
+        profileBtn.appendChild(badge);
+    }
+
+    const xp = window.CollectibleManager?.getXp?.() ?? 0;
+    const lvl = window.CollectibleManager?.calculateLevel?.(xp) ?? 1;
+    badge.textContent = `lvl${lvl}`;
+}
 
 
 function showClaimReveal(style) {
@@ -264,6 +287,8 @@ function showClaimReveal(style) {
     }
 
     updateInventoryUI();
+     window.addEventListener('gameProgressUpdated', updateMapLevelBadge);
+    window.addEventListener('inventorySynced', updateMapLevelBadge);
 
     // --- TEMP TEST BUTTON (REMOVE BEFORE PRODUCTION) ---
     //const debugGrantBtn = document.createElement('button');

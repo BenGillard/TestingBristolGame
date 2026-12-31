@@ -560,7 +560,7 @@ const GameAPI = {
 
     const { data, error } = await sb
       .from('leaderboard_individual')
-      .select('username, avatar, avatar_type, outcode, weekly_discovered, monthly_discovered, total_discovered')
+      .select('username, avatar, avatar_type, outcode, xp, level, weekly_discovered, monthly_discovered, total_discovered')
       .gt(sortCol, 0)
       .order(sortCol, { ascending: false })
       .limit(100);
@@ -603,6 +603,25 @@ const GameAPI = {
       p_badges: Array.isArray(badgeIds) ? badgeIds : []
     });
     if (error) console.warn('Badge sync skipped:', error.message);
+  },
+
+  // Award idempotent XP when a badge is unlocked
+  async claimBadgeXp(badgeId) {
+    if (!badgeId || !navigator.onLine || typeof sb === 'undefined') return null;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return null;
+
+    const { data, error } = await sb.rpc('claim_badge_xp', {
+      p_badge_id: badgeId
+    });
+    if (error) {
+      console.warn('Badge XP claim skipped:', error.message);
+      return null;
+    }
+    if (data && typeof data.xp === 'number' && window.CollectibleManager?.setXp) {
+      window.CollectibleManager.setXp(data.xp);
+    }
+    return data;
   },
 
   // Fetch privacy-safe public profile summary for any player

@@ -94,7 +94,11 @@ window.UserAccountService = (function () {
         } else {
             fab.textContent = profile.avatar || '🧭';
         }
+        if (typeof updateMapLevelBadge === 'function') {
+            updateMapLevelBadge();
+        }
     }
+
 
     return {
         getProfile,
@@ -243,6 +247,12 @@ window.OverlaysUI = (function () {
         const isCustomImage = profile.avatarType === 'image' && profile.avatar;
         const isCurrentlyResident = Boolean(profile.isResident && profile.outcode !== 'Visitor');
         const showResidentFields = profile.outcode !== 'Visitor';
+        const CM = window.CollectibleManager;
+        const playerXp = CM?.getXp ? CM.getXp() : 0;
+        const lvlInfo = CM?.getLevelProgress
+            ? CM.getLevelProgress(playerXp)
+            : { xp: playerXp, level: 1, currentLevelFloor: 0, nextLevelFloor: 10, pct: 0 };
+
 
         sheet.innerHTML = `
             <div class="modal-header">
@@ -251,7 +261,18 @@ window.OverlaysUI = (function () {
             </div>
 
             <div class="modal-body">
-                <button type="button" id="view-my-summary-btn" class="upload-photo-btn" style="width: 100%; justify-content: center; margin-bottom: 12px;">
+                <button type="button" id="view-my-summary-btn"
+                                <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-weight: 700; font-size: 13px; color: #ffb703;">⭐ Explorer Level ${lvlInfo.level}</span>
+                        <span class="field-hint" style="font-size: 11px; margin: 0;">${lvlInfo.xp} / ${lvlInfo.nextLevelFloor} XP</span>
+                    </div>
+                    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden;">
+                        <div style="width: ${lvlInfo.pct}%; height: 100%; background: #ffb703; border-radius: 999px;"></div>
+                    </div>
+                </div>
+
+                class="upload-photo-btn" style="width: 100%; justify-content: center; margin-bottom: 12px;">
                 🪪 View & Share My Explorer Profile Summary
                 </button>
                 <label class="field-label">Profile Picture</label>

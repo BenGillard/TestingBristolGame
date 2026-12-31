@@ -36,6 +36,8 @@ window.PublicProfileUI = (function () {
         const profile = await window.UserAccountService.getProfile();
         const stats = window.BadgesUI ? window.BadgesUI.getStats() : {};
         const unlocked = window.BadgesUI ? window.BadgesUI.getUnlockedIds() : [];
+        const xp = window.CollectibleManager?.getXp?.() ?? 0;
+        const level = window.CollectibleManager?.calculateLevel?.(xp) ?? 1;
 
         return {
             username: profile.username || 'BristolExplorer123',
@@ -43,6 +45,8 @@ window.PublicProfileUI = (function () {
             avatar_type: profile.avatarType || 'emoji',
             outcode: profile.outcode || 'Visitor',
             is_resident: Boolean(profile.isResident),
+            xp,
+            level,
             total_discovered: stats.totalClaimed || 0,
             recipes_discovered: stats.discoveredCount || 0,
             trails_completed: stats.trailsCompleted || 0,
@@ -50,6 +54,7 @@ window.PublicProfileUI = (function () {
             isSelf: true
         };
     }
+
 
     async function openPlayerSummary(username, highlightBadgeId = null) {
         const backdrop = document.getElementById('app-modal-backdrop');
@@ -141,6 +146,7 @@ window.PublicProfileUI = (function () {
                         <div class="field-hint" style="margin-top: 2px;">
                             📍 ${escapeHtml(player.outcode)} • ${player.is_resident ? 'BS Resident' : 'Visitor'}
                         </div>
+                        <span class="lvl-pill">Lvl ${player.level || 1}</span>
                     </div>
                 </div>
 

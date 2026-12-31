@@ -746,7 +746,8 @@ window.CollectibleManager = (function() {
             personalCycleId: null,
             claimedPersonalIds: [],
             claimedTrailNodeIds: [],
-            openedTrailChestIds: []
+            openedTrailChestIds: [],
+            xp: 0,
         };
     }
 
@@ -773,7 +774,7 @@ window.CollectibleManager = (function() {
     const diffToMonday = day === 0 ? -6 : 1 - day;
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
     return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
-}
+    }
 
     function hashStringToSeed(str) {
         let h = 1779033703 ^ str.length;
@@ -962,6 +963,7 @@ window.CollectibleManager = (function() {
             if (!saveData.discovered) saveData.discovered = [];
 
             saveData.totalClaimed = (saveData.totalClaimed || 0) + 1;
+            saveData.xp = (saveData.xp || 0) + (Number(def.base_value) || 1);
             persist();
 
             if (window.GameAPI) {
@@ -1042,6 +1044,42 @@ window.CollectibleManager = (function() {
         }, 0);
     }
 
+    // Track player level offline identically to server-side logic
+    // Matches SQL calculate_player_level(xp): Lvl 1 = 0, Lvl 2 = 10, Lvl 3 = 30, Lvl 4 = 60...
+    function calculateLevel(xp) {
+        const safeXp = Math.max(0, Number(xp) || 0);
+        return Math.max(1, Math.floor((1 + Math.sqrt(1 + (8 * safeXp) / 10)) / 2));
+    }
+
+    function getLevelProgress(xp) {
+        const safeXp = Math.max(0, Number(xp) || 0);
+        const level = calculateLevel(safeXp);
+        const currentLevelFloor = 5 * (level - 1) * level;
+        const nextLevelFloor = 5 * level * (level + 1);
+        return {
+            xp: safeXp,
+            level,
+            currentLevelFloor,
+            nextLevelFloor,
+            pct: Math.min(100, Math.round(((safeXp - currentLevelFloor) / (nextLevelFloor - currentLevelFloor)) * 100))
+        };
+    }
+
+    function getXp() {
+        return Math.max(Number(saveData.xp) || 0, getWeightedTotal());
+    }
+
+    function setXp(serverXp) {
+        const next = Math.max(getXp(), Number(serverXp) || 0);
+        if (next !== saveData.xp) {
+            saveData.xp = next;
+            persist();
+            window.dispatchEvent(new Event('gameProgressUpdated'));
+        }
+    }
+
+
+
     return {
         styles: RESOURCE_STYLES,
         recipes: RECIPES,
@@ -1068,6 +1106,10 @@ window.CollectibleManager = (function() {
         getTrailChestProgress,
         openTrailChest,
         getCompletedTrailHistory,
-        loadTrails
+        loadTrails,
+        getXp,
+        setXp,
+        calculateLevel,
+        getLevelProgress
     };
 })();

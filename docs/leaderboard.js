@@ -106,9 +106,12 @@ window.LeaderboardUI = (function() {
                     avatar: row.avatar || "🧭",
                     avatarType: row.avatar_type || "emoji",
                     postcode: row.outcode || "Visitor",
+                    xp: row.xp ?? 0,
+                    level: row.level ?? 1,
                     total: row.score ?? row.total_discovered ?? 0,
                     isCurrentUser: row.username === profile.username
                 }));
+
 
                 return { isLiveBackend: true, profile, postcodes, players };
             } catch (err) {
@@ -242,6 +245,7 @@ window.LeaderboardUI = (function() {
                     <div class="lb-info">
                         <div class="lb-primary">${avatarHtml}${escapeHtml(row.username)}${row.isCurrentUser ? ' (You)' : ''}</div>
                         <div class="lb-secondary">District: ${escapeHtml(row.postcode)}</div>
+                        <span class="lvl-pill">Lvl ${row.level || 1}</span>
                     </div>
                     <div class="lb-score">
                         <span class="lb-score-num">${row.total.toLocaleString()}</span>
