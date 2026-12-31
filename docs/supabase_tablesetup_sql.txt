@@ -116,6 +116,7 @@ create table if not exists scheduled_collectibles (
   startTime time,
   endTime time,
   scheduleLabel text
+  outcode text
 );
 
 -- Bulletin schedule

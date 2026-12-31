@@ -204,6 +204,8 @@ window.BulletinUI = (function () {
         `;
     }
 
+    let selectedScheduledOutcode = 'ALL';
+
     function renderScheduledCollectibles(collectibles) {
         if (!Array.isArray(collectibles) || collectibles.length === 0) {
             return `
@@ -218,17 +220,54 @@ window.BulletinUI = (function () {
             `;
         }
 
+        const outcodes = [...new Set(
+            collectibles
+                .map(d => String(d.outcode || '').trim().toUpperCase())
+                .filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b, 'en-GB', { numeric: true }));
+
+        if (selectedScheduledOutcode !== 'ALL' && !outcodes.includes(selectedScheduledOutcode)) {
+            selectedScheduledOutcode = 'ALL';
+        }
+
+        const filterDropdownHtml = outcodes.length > 0 ? `
+            <select
+                id="scheduled-outcode-filter"
+                aria-label="Filter scheduled caches by postcode"
+                style="
+                    background: rgba(13, 27, 42, 0.9);
+                    color: #e0e1dd;
+                    border: 1px solid rgba(244, 162, 97, 0.45);
+                    border-radius: 8px;
+                    font-size: 11px;
+                    font-weight: 700;
+                    padding: 4px 8px;
+                    cursor: pointer;
+                "
+            >
+                <option value="ALL" ${selectedScheduledOutcode === 'ALL' ? 'selected' : ''}>All Postcodes (${collectibles.length})</option>
+                ${outcodes.map(code => {
+                    const count = collectibles.filter(d => String(d.outcode || '').trim().toUpperCase() === code).length;
+                    return `<option value="${escapeHtml(code)}" ${selectedScheduledOutcode === code ? 'selected' : ''}>${escapeHtml(code)} (${count})</option>`;
+                }).join('')}
+            </select>
+        ` : '';
+
         const now = new Date();
         const itemsHtml = collectibles.map(drop => {
             const icon = ITEM_ICONS[drop.item_key] || '📦';
             const isLiveNow = new Date(drop.starts_at) <= now && new Date(drop.ends_at) >= now;
             const hasCoords = Number.isFinite(Number(drop.lat)) && Number.isFinite(Number(drop.lng));
+            const outcode = String(drop.outcode || '').trim().toUpperCase();
+            const isHidden = selectedScheduledOutcode !== 'ALL' && outcode !== selectedScheduledOutcode;
 
             return `
                 <div
                     class="scheduled-drop-card"
+                    data-outcode="${escapeHtml(outcode)}"
                     ${hasCoords ? `data-lat="${Number(drop.lat)}" data-lng="${Number(drop.lng)}"` : ''}
                     style="
+                        display: ${isHidden ? 'none' : 'block'};
                         padding: 12px;
                         background: rgba(255, 255, 255, 0.04);
                         border: 1px solid rgba(255, 255, 255, 0.08);
@@ -242,10 +281,13 @@ window.BulletinUI = (function () {
                             ${icon} ${escapeHtml(drop.title)}
                         </div>
                         <div style="display: flex; align-items: center; gap: 6px;">
+                            ${outcode
+                                ? `<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: #38bdf8;">${escapeHtml(outcode)}</span>`
+                                : ''}
                             ${isLiveNow
                                 ? '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(74, 214, 109, 0.18); color: #4ad66d;">LIVE</span>'
                                 : ''}
-                            </div>
+                        </div>
                     </div>
                     <div style="font-size: 12px; color: #f4a261; margin-top: 2px;">
                         🕒 ${formatTimeWindow(drop.starts_at, drop.ends_at)}
@@ -259,8 +301,11 @@ window.BulletinUI = (function () {
 
         return `
             <div class="placeholder-card" style="padding: 18px; margin-top: 14px; text-align: left;">
-                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #f4a261;">
-                    ⏳ Scheduled Caches (Next 2 Days)
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #f4a261;">
+                        ⏳ Scheduled Caches (Next 2 Days)
+                    </span>
+                    ${filterDropdownHtml}
                 </div>
                 ${itemsHtml}
             </div>
@@ -268,6 +313,18 @@ window.BulletinUI = (function () {
     }
 
     function bindScheduledCardClicks(container) {
+        const filterSelect = container.querySelector('#scheduled-outcode-filter');
+        if (filterSelect) {
+            filterSelect.addEventListener('change', (e) => {
+                selectedScheduledOutcode = e.target.value || 'ALL';
+                container.querySelectorAll('.scheduled-drop-card').forEach(card => {
+                    const cardOutcode = card.getAttribute('data-outcode') || '';
+                    const show = selectedScheduledOutcode === 'ALL' || cardOutcode === selectedScheduledOutcode;
+                    card.style.display = show ? 'block' : 'none';
+                });
+            });
+        }
+
         container.querySelectorAll('.scheduled-drop-card[data-lat][data-lng]').forEach(card => {
             card.addEventListener('click', () => {
                 const lat = Number(card.getAttribute('data-lat'));
@@ -276,7 +333,6 @@ window.BulletinUI = (function () {
                 if (window.TabRouter) {
                     window.TabRouter.switchTo('tab-map');
                 }
-                // Wait a tick for tab-map to become visible & invalidateSize() before centering
                 setTimeout(() => {
                     if (window.GameMap) {
                         window.GameMap.focusLocation(lat, lng, 16);
@@ -285,6 +341,7 @@ window.BulletinUI = (function () {
             });
         });
     }
+
 
         async function fetchActiveTrails() {
         const CM = window.CollectibleManager;

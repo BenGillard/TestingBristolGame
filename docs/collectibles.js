@@ -607,7 +607,9 @@ window.CollectibleManager = (function() {
             endTime: String(row.endtime || row.end_time || row.endTime || '10:00').slice(0, 5),
             scheduleLabel: row.schedulelabel || row.schedule_label || row.scheduleLabel || '',
             areaName: row.areaname || row.area_name || row.areaName || '',
+            outcode: row.outcode ? String(row.outcode).trim().toUpperCase() : '',
             description: row.description || ''
+
         };
     }
 
@@ -661,7 +663,8 @@ window.CollectibleManager = (function() {
                 type: ev.resourceType || "metal",
                 tier: "global",
                 isScheduled: true,
-                scheduleLabel: ev.scheduleLabel || `Active ${ev.startTime}–${ev.endTime}`
+                scheduleLabel: ev.scheduleLabel || `Active ${ev.startTime}–${ev.endTime}`,
+                outcode: ev.outcode ? String(ev.outcode).trim().toUpperCase() : ''
             }))
             .filter(node => !saveData.claimedScheduledKeys.includes(node.id));
     }
@@ -701,12 +704,14 @@ window.CollectibleManager = (function() {
                     title: ev.name,
                     item_key: ev.resourceType || 'metal',
                     area_name: ev.areaName || 'Across Bristol',
+                    outcode: ev.outcode || '',
                     lat: ev.lat,
                     lng: ev.lng, 
                     starts_at: startsAt.toISOString(),
                     ends_at: endsAt.toISOString(),
                     description: ev.description || ev.scheduleLabel || ''
                 });
+
             });
         }
 
