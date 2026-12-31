@@ -605,7 +605,7 @@ function renderAllNodes() {
         nearbyNode = null;
         claimBtn.style.display = "none";
 
-        if (window.DailiesUI) window.DailiesUI.recordCacheClaim();
+        if (window.DailiesUI) window.DailiesUI.recordCacheClaim(claimedNode);
         showClaimReveal(style);
         updateInventoryUI();
         renderAllNodes();

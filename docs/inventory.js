@@ -85,6 +85,7 @@ window.InventoryUI = (function() {
                     await window.GameAPI.craftForgeItem(match.id);
                     CM.consumeResources(costMap);
                     CM.addCraftedItem(match.id);
+                    if (window.DailiesUI?.recordCraft) window.DailiesUI.recordCraft(match.id);
                 } catch (err) {
                     forgeMessage = err.message || "Insufficient ingredients.";
                     forgeStatusType = "fail";

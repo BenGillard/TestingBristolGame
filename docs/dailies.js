@@ -58,11 +58,16 @@ window.DailiesUI = (function() {
             pollVote: null,
             pollRewardText: "",
             advertClaimed: false,
+            claimedByType: {},      // e.g. { stone: 2, wood: 1 }
+            claimedLandmarkCount: 0,
+            claimedGreeneryCount: 0,
+            craftedItemsToday: [],  // list of item_keys crafted today
             challengeProgress: 0,
             challengeClaimed: false,
             challengeRewardText: ""
         };
     }
+
 
     function loadState() {
         const todayKey = getMidnightDateKey();
@@ -126,14 +131,115 @@ window.DailiesUI = (function() {
         return formatRewardBadge(reward);
     }
 
-    // Called by game.js whenever the player claims a map cache
-    function recordCacheClaim() {
-        state = loadState();
-        if (state.challengeProgress < todayContent.challenge.target) {
-            state.challengeProgress += 1;
-            persist();
-            render();
+        function parseChallengeSpec(row) {
+        const text = String(row.challenge_text || FALLBACK_CONTENT.challenge.description);
+        const lower = text.toLowerCase();
+
+        if (lower.includes('2 wood') && lower.includes('1 metal')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 3, mode: 'combo_wood2_metal1', reward: { type: "metal", amount: 1 } };
         }
+        if (lower.includes('3 stone') && lower.includes('2 water')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 5, mode: 'combo_stone3_water2', reward: { type: "stone", amount: 1 } };
+        }
+        if (lower.includes('every 1st-gen')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 4, mode: 'all_gen1', reward: { type: "water", amount: 1 } };
+        }
+        if (lower.includes('steam')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 1, mode: 'craft_steam', reward: { type: "metal", amount: 1 } };
+        }
+        if (lower.includes('paper and cobble') || (lower.includes('brick') && lower.includes('plank'))) {
+            return { title: "Daily Bristol Challenge", description: text, target: 2, mode: 'craft_two_specific', reward: { type: "wood", amount: 1 } };
+        }
+        if (lower.includes('different 2nd-gen')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 2, mode: 'craft_distinct_gen2', reward: { type: "stone", amount: 1 } };
+        }
+        if (lower.includes('3rd-gen')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 1, mode: 'craft_any_gen3', reward: { type: "metal", amount: 1 } };
+        }
+        if (lower.includes('forge') || lower.includes('craft') || lower.includes('recycle')) {
+            const m = text.match(/\b(\d+)\b/);
+            return { title: "Daily Bristol Challenge", description: text, target: m ? Number(m[1]) : 2, mode: 'craft_count', reward: { type: "wood", amount: 1 } };
+        }
+        if (lower.includes('greenery') || lower.includes('park')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 3, mode: 'greenery_nodes', reward: { type: "wood", amount: 1 } };
+        }
+        if (lower.includes('landmark')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 2, mode: 'landmark_nodes', reward: { type: "stone", amount: 1 } };
+        }
+        if (lower.includes('water')) {
+            return { title: "Daily Bristol Challenge", description: text, target: 4, mode: 'water_nodes', reward: { type: "water", amount: 1 } };
+        }
+
+        const numMatch = text.match(/\b(\d+)\b/);
+        return {
+            title: "Daily Bristol Challenge",
+            description: text,
+            target: numMatch ? Number(numMatch[1]) : 3,
+            mode: 'any_cache',
+            reward: { type: "metal", amount: 1 }
+        };
+    }
+
+    function computeChallengeProgress(spec, st) {
+        const byType = st.claimedByType || {};
+        const crafted = st.craftedItemsToday || [];
+        const totalAny = Object.values(byType).reduce((a, b) => a + b, 0);
+
+        switch (spec.mode) {
+            case 'combo_wood2_metal1':
+                return Math.min(2, byType.wood || 0) + Math.min(1, byType.metal || 0);
+            case 'combo_stone3_water2':
+                return Math.min(3, byType.stone || 0) + Math.min(2, byType.water || 0);
+            case 'all_gen1':
+                return ['stone', 'wood', 'water', 'metal'].filter(k => (byType[k] || 0) >= 1).length;
+            case 'craft_steam':
+                return crafted.includes('steam') ? 1 : 0;
+            case 'craft_two_specific':
+                return (crafted.includes('paper') ? 1 : 0) + (crafted.includes('cobble') ? 1 : 0);
+            case 'craft_distinct_gen2': {
+                const distinctGen2 = new Set(crafted.filter(k => window.CollectibleManager?.getDefinition?.(k)?.generation === 2));
+                return Math.min(2, distinctGen2.size);
+            }
+            case 'craft_any_gen3':
+                return crafted.some(k => window.CollectibleManager?.getDefinition?.(k)?.generation === 3) ? 1 : 0;
+            case 'craft_count':
+                return Math.min(spec.target, crafted.length);
+            case 'greenery_nodes':
+                return Math.min(spec.target, st.claimedGreeneryCount || 0);
+            case 'landmark_nodes':
+                return Math.min(spec.target, st.claimedLandmarkCount || 0);
+            case 'water_nodes':
+                return Math.min(spec.target, byType.water || 0);
+            default:
+                return Math.min(spec.target, totalAny);
+        }
+    }
+
+
+    // Called by game.js whenever the player claims a map cache
+    function recordCacheClaim(nodeOrType = null) {
+        state = loadState();
+        const itemType = typeof nodeOrType === 'string' ? nodeOrType : nodeOrType?.type;
+        if (!state.claimedByType) state.claimedByType = {};
+        if (itemType) {
+            state.claimedByType[itemType] = (state.claimedByType[itemType] || 0) + 1;
+        }
+        if (nodeOrType && typeof nodeOrType === 'object') {
+            if (nodeOrType.isGreenery) state.claimedGreeneryCount = (state.claimedGreeneryCount || 0) + 1;
+            if (nodeOrType.isLandmark) state.claimedLandmarkCount = (state.claimedLandmarkCount || 0) + 1;
+        }
+        state.challengeProgress = computeChallengeProgress(todayContent.challenge, state);
+        persist();
+        render();
+    }
+
+    function recordCraft(itemKey) {
+    state = loadState();
+    if (!Array.isArray(state.craftedItemsToday)) state.craftedItemsToday = [];
+    if (itemKey) state.craftedItemsToday.push(itemKey);
+    state.challengeProgress = computeChallengeProgress(todayContent.challenge, state);
+    persist();
+    render();
     }
 
     const GEN1_POOL = ["stone", "wood", "water", "metal"];
@@ -170,16 +276,11 @@ window.DailiesUI = (function() {
                     options: row.poll_options || [],
                     reward: { type: "water", amount: 1 }
                 } : null,
-                challenge: {
-                    title: "Daily Bristol Challenge",
-                    description: row.challenge_text,
-                    target: 3,
-                    reward: { type: "metal", amount: 1 }
-                }
-            };
-        } catch (err) {
-            console.warn("Using offline fallback dailies:", err.message);
-        }
+                challenge: parseChallengeSpec(row)
+                };
+                        } catch (err) {
+                            console.warn("Using offline fallback dailies:", err.message);
+                        }
     }
 
     function isResidentPlayer() {
@@ -436,6 +537,6 @@ window.DailiesUI = (function() {
     // Preload external schedule once on startup
     loadScheduledContent().then(() => render());
 
-    return { render, recordCacheClaim };
+    return { render, recordCacheClaim, recordCraft };
 })();
 
